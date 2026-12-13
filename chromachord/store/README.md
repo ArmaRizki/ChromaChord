@@ -10,6 +10,7 @@ the listing cannot drift from the icon inside the APK.
 | `screenshots/*.png` | 1200 × 2400 | Play Console → Store listing → Phone screenshots |
 | `privacy-policy.md` | — | host at a public URL, then link it in the console |
 | `data-safety.md` | — | answers for Data safety + App content |
+| `listing-id.md` | — | title, short and full description, release notes (Indonesian) |
 
 All of them are committed. There is no build step for the images; the commands
 below regenerate them with `System.Drawing` (PowerShell on Windows), the same way
@@ -114,6 +115,20 @@ cmd /c "`"$adb`" exec-out screencap -p > `"chromachord\store\screenshots\02-baga
 
 `adb exec-out ... > file` needs the `cmd /c` wrapper on Windows: PowerShell
 would otherwise write UTF-16 and corrupt the PNG.
+
+## Listing text
+
+`listing-id.md` holds the copy for the console: title (23 of 30 characters),
+short description (64 of 80), full description (1936 of 4000) and the 500-character
+release notes, all in Indonesian because that is the app's only locale.
+
+It is written from measured behaviour, not aspiration: the duration limits in it
+are the per-RAM numbers from the "Batas durasi" section of
+[`../README.md`](../README.md), the transpose and capo ranges match
+`ArrangementSheet.kt`, and the privacy paragraph rests on the release APK having
+no `INTERNET` permission. If any of those change, the listing has to change with
+them — a store description is a promise, and Play removes listings that do not
+keep it.
 
 ## Hosting the privacy policy
 
