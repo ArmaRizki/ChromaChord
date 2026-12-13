@@ -428,7 +428,7 @@ tepat di titik tertentu dalam bar (mis. ketukan 1), dan **10×** pada fase sekun
 
 ```powershell
 $r2  = "C:\Users\Arma Rizki\tools\radare2\radare2-6.2.6-w64\bin"
-$so  = "C:\Users\Arma Rizki\AndroidStudioProjects\ChordTrackerDecompiled\app\src\main\jniLibs\arm64-v8a\<pustaka native>.so"
+$so  = "app\src\main\jniLibs\arm64-v8a\<pustaka native>.so"
 
 # daftar export (kolom 2 = vaddr)
 & "$r2\rabin2.exe" -E $so
