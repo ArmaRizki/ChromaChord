@@ -197,12 +197,14 @@ membuang blok `version-control-info.textproto` yang mencatat commit asalnya.
 
 | Berkas | Isi |
 | --- | --- |
-| `dist/ChromaChord-1.0.0-release.apk` | 26,2 MB, arm64-v8a saja, bertanda tangan |
-| `dist/ChromaChord-1.0.0-release.aab` | 27,0 MB, untuk Play Store |
-| `dist/mapping.txt` | peta deobfuscation untuk crash report R8 |
+| `dist/ChromaChord-1.1.0-release.apk` | 26,2 MB, arm64-v8a saja, bertanda tangan |
+| `dist/ChromaChord-1.1.0-release.aab` | 27,0 MB, untuk Play Store |
+| `dist/mapping-1.1.0/mapping.txt` | 23,1 MB, peta deobfuscation untuk crash report R8 |
 
 `mapping.txt` harus diunggah bersama setiap AAB; tanpanya stack trace rilis
-hanya berisi nama kelas hasil obfuscation.
+hanya berisi nama kelas hasil obfuscation. Peta disimpan per versi di
+`mapping-<versi>/`, karena Play Console menyimpan satu peta per rilis dan peta
+versi lama tetap dibutuhkan untuk membaca crash dari versi yang masih terpasang.
 
 ## Batas durasi
 

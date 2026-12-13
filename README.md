@@ -77,10 +77,9 @@ desain ada di [`chordcore/README.md`](chordcore/README.md).
 
 | Berkas | Ukuran | Untuk |
 | --- | --- | --- |
-| `ChromaChord-1.0.0-release.apk` | 26,2 MB | dipasang di ponsel (arm64), bertanda tangan |
-| `ChromaChord-1.0.0-release.aab` | 27,0 MB | unggah ke Play Store |
-| `mapping-1.0.0/mapping.txt` | 23 MB | deobfuscation crash report rilis |
-| `ChromaChord-0.1.0-debug.apk` | 72,1 MB | debug, dua ABI, tanda tangan debug |
+| `ChromaChord-1.1.0-release.apk` | 26,2 MB | dipasang di ponsel (arm64), bertanda tangan |
+| `ChromaChord-1.1.0-release.aab` | 27,0 MB | unggah ke Play Store |
+| `mapping-1.1.0/mapping.txt` | 23,1 MB | deobfuscation crash report rilis |
 
 Versi rilis ditandatangani `chromachord-upload.jks` di root repo. Kunci itu
 harus dicadangkan; lihat bagian penandatanganan di
@@ -165,7 +164,7 @@ keduanya bisa dipakai sebagai titik balik.
 APK yang dibangun mencatat commit asalnya di
 `META-INF/version-control-info.textproto`; itulah cara memastikan biner di
 `dist/` berasal dari revisi yang dimaksud. Artefak di `dist/` sekarang dibangun
-dari `8594a71`.
+dari `fba6de3`.
 
 ## Catatan hukum
 
