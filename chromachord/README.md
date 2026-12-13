@@ -269,7 +269,9 @@ memang terpasang di sana. Tapi analisis pertama langsung mematikan proses:
 
 Itu batas penerjemah, bukan bug rilis. Untuk menguji di emulator, pakai
 `assembleRelease -PallAbis` (ada `libonnxruntime.so` x86_64 asli). Yang dikirim
-ke Play Store tetap build arm64-only, dan verifikasinya harus di ponsel ARM fisik.
+ke Play Store tetap build arm64-only, dan verifikasinya harus di ponsel ARM fisik:
+lihat [`CHECKLIST-arm64.md`](CHECKLIST-arm64.md) dan
+[`../tools/check-arm64.ps1`](../tools/check-arm64.ps1).
 
 ## Teks antarmuka
 
@@ -315,3 +317,4 @@ APK, bukan hanya di repo. Lihat juga
 - Layar pengaturan global; transpose, capo dan penyederhanaan masih per lagu.
 - Pengukuran di perangkat ARM fisik (emulator x86_64 sudah diukur; lihat
   bagian "Inference tuning" di [`../chordcore/README.md`](../chordcore/README.md)).
+  Langkahnya ada di [`CHECKLIST-arm64.md`](CHECKLIST-arm64.md).
