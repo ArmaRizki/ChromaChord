@@ -197,9 +197,9 @@ membuang blok `version-control-info.textproto` yang mencatat commit asalnya.
 
 | Berkas | Isi |
 | --- | --- |
-| `dist/ChromaChord-1.1.0-release.apk` | 26,2 MB, arm64-v8a saja, bertanda tangan |
-| `dist/ChromaChord-1.1.0-release.aab` | 27,0 MB, untuk Play Store |
-| `dist/mapping-1.1.0/mapping.txt` | 23,1 MB, peta deobfuscation untuk crash report R8 |
+| `dist/ChromaChord-1.1.1-release.apk` | 26,2 MB, arm64-v8a saja, bertanda tangan |
+| `dist/ChromaChord-1.1.1-release.aab` | 27,0 MB, untuk Play Store |
+| `dist/mapping-1.1.1/mapping.txt` | 23,1 MB, peta deobfuscation untuk crash report R8 |
 
 `mapping.txt` harus diunggah bersama setiap AAB; tanpanya stack trace rilis
 hanya berisi nama kelas hasil obfuscation. Peta disimpan per versi di
@@ -276,6 +276,25 @@ ke Play Store tetap build arm64-only, dan verifikasinya harus di ponsel ARM fisi
 lihat [`CHECKLIST-arm64.md`](CHECKLIST-arm64.md) dan
 [`../tools/check-arm64.ps1`](../tools/check-arm64.ps1).
 
+## Pemutaran dan transpose
+
+`MediaPlayer.setPlaybackParams` tidak boleh dipanggil saat pemutar sedang
+**diam**. Di sejumlah perangkat — termasuk emulator x86_64 — panggilan itu
+langsung memulai pemutaran, dan itulah bug 1.1.0: pitch dikirim pada transpose 0
+begitu `prepare()` selesai, sehingga membuka lagu atau menyelesaikan analisis
+memutar audio sendiri.
+
+Aturannya sekarang ada di `audio/PlaybackPitch`, dan tesnya di
+`PlaybackPitchTest`:
+
+- pitch hanya dikirim saat pemutar sedang berbunyi, atau tepat sebelum
+  `start()` dipanggil;
+- transpose yang dipilih saat pause disimpan dulu, lalu diterapkan di
+  `togglePlayback` sebelum suara pertama;
+- pemutar baru disiapkan setelah laporan akor ada, bukan selama analisis;
+- kalau pitch ditolak perangkat, nama akor tetap mengikuti transpose dan
+  `pitch_unsupported` muncul di bilah pemutar.
+
 ## Teks antarmuka
 
 Semua teks yang dilihat pengguna ada di `src/main/res/values/strings.xml`, bukan
@@ -301,9 +320,10 @@ karena bahasa Indonesia tidak mengubah bentuk kata benda setelah bilangan
 .\gradlew.bat :chromachord:testDebugUnitTest
 ```
 
-35 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
+42 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
 (`../chordcore/fixtures/song-300s.json`), penamaan 34 tipe akor, format waktu,
-dan batas durasi. Tes memakai `org.json` asli, karena `org.json` di Android
+batas durasi, dan aturan kapan pitch boleh dikirim ke pemutar
+(`PlaybackPitch`). Tes memakai `org.json` asli, karena `org.json` di Android
 adalah stub yang melempar di JVM.
 
 ## Lisensi pihak ketiga

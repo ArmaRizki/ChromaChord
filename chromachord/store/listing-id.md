@@ -61,6 +61,10 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
+Versi 1.1.1
+• Memperbaiki lagu yang memutar sendiri saat analisis selesai atau lagu dibuka
+• Transpose yang dipilih saat pause baru diterapkan ketika play ditekan
+
 Versi 1.1.0
 • Bagan akor kini satu blok per akor, dengan durasi tiap akor
 • Transpose bisa naik maupun turun, dan nada audio ikut bergeser

@@ -55,6 +55,7 @@
     <string name="chord_duration" tools:ignore="PluralsCandidate">%1$s dtk</string>
     <string name="nearest_estimate">Perkiraan terdekat dari %1$s</string>
     <string name="error_playback">Audio tidak bisa diputar: %1$s</string>
+    <string name="error_playback_start">Pemutaran tidak bisa dimulai.</string>
     <string name="pitch_unsupported">Nada audio tidak bisa diubah di perangkat ini. Nama akor tetap mengikuti transpose.</string>
 
     <!-- Analysis -->

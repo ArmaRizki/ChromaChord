@@ -77,9 +77,9 @@ desain ada di [`chordcore/README.md`](chordcore/README.md).
 
 | Berkas | Ukuran | Untuk |
 | --- | --- | --- |
-| `ChromaChord-1.1.0-release.apk` | 26,2 MB | dipasang di ponsel (arm64), bertanda tangan |
-| `ChromaChord-1.1.0-release.aab` | 27,0 MB | unggah ke Play Store |
-| `mapping-1.1.0/mapping.txt` | 23,1 MB | deobfuscation crash report rilis |
+| `ChromaChord-1.1.1-release.apk` | 26,2 MB | dipasang di ponsel (arm64), bertanda tangan |
+| `ChromaChord-1.1.1-release.aab` | 27,0 MB | unggah ke Play Store |
+| `mapping-1.1.1/mapping.txt` | 23,1 MB | deobfuscation crash report rilis |
 
 Versi rilis ditandatangani `chromachord-upload.jks` di root repo. Kunci itu
 harus dicadangkan; lihat bagian penandatanganan di
@@ -104,7 +104,7 @@ tanpa ragu bahwa tidak ada data yang dikumpulkan.
 ## Tes
 
 ```powershell
-.\gradlew.bat :chromachord:testDebugUnitTest    # 35 tes Kotlin, tanpa perangkat
+.\gradlew.bat :chromachord:testDebugUnitTest    # 42 tes Kotlin, tanpa perangkat
 cd chordcore; cargo test --workspace      # 117 tes Rust
 ```
 

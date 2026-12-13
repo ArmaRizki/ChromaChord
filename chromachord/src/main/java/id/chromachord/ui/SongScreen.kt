@@ -78,6 +78,7 @@ import id.chromachord.analysis.Segment
 import id.chromachord.analysis.deviceTotalRamBytes
 import id.chromachord.audio.AudioTooLongException
 import id.chromachord.audio.PcmDecoder
+import id.chromachord.audio.PlaybackPitch
 import id.chromachord.data.Song
 import id.chromachord.data.SongStore
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import kotlin.math.pow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,6 +125,15 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     var pitchUnsupported by remember { mutableStateOf(false) }
 
     val player = remember { MediaPlayer() }
+    // Owns the pitch rule: never touch the player unless it is running or about
+    // to be started. See `PlaybackPitch` for the autoplay it prevents.
+    val pitch = remember {
+        PlaybackPitch { factor ->
+            val params = player.playbackParams
+            params.pitch = factor
+            player.playbackParams = params
+        }
+    }
     DisposableEffect(Unit) {
         // The callback fires on the thread that created the player, which is
         // the main thread here, so it may touch Compose state.
@@ -249,15 +258,31 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
         }
     }
 
-    // Prepare playback once the URI is known. `reloadKey` is part of the key
-    // because a re-analysis resets `prepared` but keeps the same URI; without
-    // it the player would stay unprepared until the screen is reopened.
-    LaunchedEffect(song?.uri, reloadKey) {
+    // Prepare playback once there is a report to play along to. Not a moment
+    // earlier: during an analysis the decoder is already busy with the same
+    // file, and a prepared player is a player something can start.
+    //
+    // `reloadKey` is part of the key because a re-analysis resets `prepared`
+    // but keeps the same URI; without it the player would stay unprepared
+    // until the screen is reopened.
+    val ready = report != null
+    LaunchedEffect(song?.uri, reloadKey, ready) {
         val uriText = song?.uri ?: return@LaunchedEffect
         prepared = false
         playing = false
+        pitchUnsupported = false
+        if (!ready) {
+            // A re-analysis takes the chart away, so nothing should still be
+            // playing over it.
+            withContext(Dispatchers.IO) { runCatching { player.reset() } }
+            pitch.reset()
+            return@LaunchedEffect
+        }
         positionSec = 0f
         playbackError = null
+        // `reset` drops the pitch with the source, so the player is back at its
+        // own default before anything is pushed.
+        pitch.reset()
 
         val outcome = withContext(Dispatchers.IO) {
             runCatching {
@@ -284,7 +309,10 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                 if (millis > 0) durationSec = millis / 1000f
             }
             .onFailure { failure ->
-                playbackError = failure.message ?: failure.toString()
+                playbackError = resources.getString(
+                    R.string.error_playback,
+                    failure.message ?: failure.toString(),
+                )
             }
     }
 
@@ -295,17 +323,20 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     // unchanged. It is not available on every device and not for every codec;
     // when it is refused the chart still transposes and the player says so,
     // rather than failing silently.
-    LaunchedEffect(prepared, transpose) {
-        if (!prepared) return@LaunchedEffect
-        val applied = runCatching {
-            val params = player.playbackParams
-            params.pitch = 2.0.pow(transpose / 12.0).toFloat()
-            player.playbackParams = params
-            // Some devices stop the player when the params change; restart it
-            // if it was running so the control does not look broken.
-            if (playing) player.start()
-        }
-        pitchUnsupported = applied.isFailure
+    //
+    // Only pushed while the song is playing: a transpose chosen while paused is
+    // applied by `togglePlayback` just before the start, so the player is never
+    // touched while it sits idle.
+    LaunchedEffect(playing, transpose) {
+        if (!prepared || !playing) return@LaunchedEffect
+        // Whether the change itself interrupts playback, not whether the player
+        // happens to be idle: a song that has just reached its end is idle too,
+        // and restarting it from the top would be the same surprise as before.
+        val wasPlaying = runCatching { player.isPlaying }.getOrDefault(false)
+        if (pitch.applied == transpose) return@LaunchedEffect
+        pitch.apply(transpose, running = wasPlaying)
+        pitchUnsupported = pitch.unsupported
+        if (wasPlaying) runCatching { player.start() }
     }
 
     LaunchedEffect(playing, prepared) {
@@ -322,11 +353,21 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     val togglePlayback = {
         if (prepared) {
             if (playing) {
-                player.pause()
+                runCatching { player.pause() }
                 playing = false
             } else {
-                player.start()
-                playing = true
+                // The pitch has to be in place before the first sound comes
+                // out. Pushing it may start the player, which is exactly what
+                // is wanted here.
+                pitch.apply(transpose, running = false, starting = true)
+                pitchUnsupported = pitch.unsupported
+                val started = runCatching { player.start() }
+                playing = started.isSuccess
+                playbackError = if (started.isFailure) {
+                    resources.getString(R.string.error_playback_start)
+                } else {
+                    null
+                }
             }
         }
     }
@@ -386,7 +427,7 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                     prepared = prepared,
                     position = positionSec,
                     duration = durationSec,
-                    error = playbackError,
+                    errorText = playbackError,
                     pitchUnsupported = pitchUnsupported && transpose != 0,
                     onToggle = togglePlayback,
                     onSeek = { seekTo(it.toDouble()) },
@@ -647,15 +688,13 @@ private fun ChordList(
     }
 }
 
-/** A chord's length, short enough to sit under its name: `1,8 dtk`. */
-
 @Composable
 private fun PlayerBar(
     playing: Boolean,
     prepared: Boolean,
     position: Float,
     duration: Float,
-    error: String?,
+    errorText: String?,
     pitchUnsupported: Boolean,
     onToggle: () -> Unit,
     onSeek: (Float) -> Unit,
@@ -677,9 +716,9 @@ private fun PlayerBar(
                 ) {
                     if (playing) PauseGlyph() else Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.cd_play))
                 }
-                if (error != null) {
+                if (errorText != null) {
                     Text(
-                        stringResource(R.string.error_playback, error),
+                        errorText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(horizontal = 8.dp),
