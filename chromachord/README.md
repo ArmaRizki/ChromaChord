@@ -4,8 +4,8 @@ Chord chart dari audio, sepenuhnya di perangkat. Pilih lagu lewat pemilih file
 sistem, tunggu analisis, lalu lihat bagan akor per akor beserta durasinya, daftar
 akor, diagram gitar, transpose dan capo.
 
-Ini pengganti UI aplikasi Yamaha Chord Tracker: tidak ada koneksi instrumen,
-ekspor PDF, rekaman, lagu demo, atau penjelajah MediaStore. Mesin akornya ada di
+Yang tidak ada, dan memang disengaja: koneksi instrumen, ekspor PDF, rekaman,
+lagu demo, atau penjelajah MediaStore. Mesin akornya ada di
 [`../chordcore`](../chordcore) (Rust + lv-chordia, MIT), dan aplikasi ini hanya
 menyentuhnya lewat `ct-jni`.
 

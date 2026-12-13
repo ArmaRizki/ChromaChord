@@ -1,18 +1,17 @@
 # ChromaChord
 
-Chord chart dari audio, seluruhnya di perangkat. Repo ini berisi dua bagian:
+Chord chart dari audio, seluruhnya di perangkat. Repo ini berisi dua bagian utama:
 
 | Path | Isi |
 | --- | --- |
 | `chromachord/` | aplikasi Android: Kotlin + Jetpack Compose, package `id.chromachord` |
 | `chordcore/` | mesin akor: workspace Rust (CQT, ONNX, Viterbi, voicing gitar) |
-| `app/` | hasil decompile Yamaha Chord Tracker 2.3.9.0 — **referensi saja**, tidak ikut dibangun |
-| `docs/chord-detection/` | SPEC dan catatan analisis mesin aslinya |
+| `docs/chord-detection/` | SPEC dan catatan desain mesin akor |
 
-Mesin Yamaha yang proprietary (bobot `.npz`, `libChordTracker.so`) diganti
-[`openmirlab/lv-chordia`](https://github.com/openmirlab/lv-chordia) (MIT) beserta
-tabel DSP librosa (ISC), dijalankan di atas ONNX Runtime (MIT). Tidak ada kode,
-bobot, string, atau merek Yamaha yang ikut dikirim.
+Mesin akornya [`openmirlab/lv-chordia`](https://github.com/openmirlab/lv-chordia)
+(MIT) beserta tabel DSP librosa (ISC), dijalankan di atas ONNX Runtime (MIT).
+Semua aset mesin diambil apa adanya dari rilis terbuka itu, dan tidak ada bobot
+atau kode dari sumber lain yang ikut dikirim.
 
 ## Nama dan ikon
 
@@ -108,32 +107,6 @@ tanpa ragu bahwa tidak ada data yang dikumpulkan.
 cd chordcore; cargo test --workspace      # 117 tes Rust
 ```
 
-## Struktur `app/` (hasil decompile)
-
-Folder ini **tidak masuk git**: 121 MB dan 11.689 berkas, semuanya bisa dibuat
-ulang dari APK aslinya. `.gitignore` mengecualikannya, jadi clone baru tidak
-membawanya.
-
-Dibuat dari `Chord+Tracker_2.3.9.0_APKPure.apk` dengan jadx 1.5.7
-(`--export-gradle --export-gradle-type android-app`). Package asli
-`jp.co.yamaha.emi.chordtracker`, 7.995 file `.java`, 1.279 resource.
-
-Untuk membuatnya lagi, taruh APK aslinya di root lalu:
-
-```powershell
-jadx -d app --export-gradle --export-gradle-type android-app "Chord+Tracker_2.3.9.0_APKPure.apk"
-```
-
-Modul ini sengaja **tidak** masuk `settings.gradle`, jadi package, aset, dan
-library aslinya tidak akan pernah terpaket ke aplikasi baru. Isinya tetap ada
-untuk dibaca: logika inti aslinya ada di `libChordTracker.so` dan
-`dnn_models/*.npz`, bukan di Java, sehingga nilai sebenarnya ada di
-[`ANALYSIS-native.md`](ANALYSIS-native.md) dan
-[`docs/chord-detection/`](docs/chord-detection/).
-
-Untuk navigasi kode yang lebih nyaman, pakai jadx-gui yang bisa membuka APK
-langsung.
-
 ## Versi kontrol
 
 Repo ini di-`git init` pada `main`. Yang dilacak adalah source, biner native,
@@ -144,7 +117,6 @@ Yang **tidak** dilacak, karena bisa dibuat ulang atau memang rahasia:
 
 | Path | Alasan |
 | --- | --- |
-| `app/` | hasil decompile, dibuat ulang dengan jadx |
 | `dist/` | APK/AAB hasil build |
 | `build/`, `target/`, `.gradle/` | keluaran build |
 | `keystore.properties`, `*.jks` | kunci tanda tangan |
@@ -164,12 +136,11 @@ keduanya bisa dipakai sebagai titik balik.
 APK yang dibangun mencatat commit asalnya di
 `META-INF/version-control-info.textproto`; itulah cara memastikan biner di
 `dist/` berasal dari revisi yang dimaksud. Artefak di `dist/` sekarang dibangun
-dari `fba6de3`.
+dari `830bfff`.
 
-## Catatan hukum
+## Lisensi pihak ketiga
 
-Hasil decompile milik Yamaha dan hanya untuk riset/pembelajaran pribadi —
-jangan didistribusikan ulang. Yang dibangun dan didistribusikan hanyalah
-`chromachord/` + `chordcore/`, yang tidak memuat apa pun dari Yamaha. Notice lisensi
-pihak ketiga ada di [`chordcore/THIRD_PARTY_NOTICES.md`](chordcore/THIRD_PARTY_NOTICES.md)
-dan ikut dikirim di dalam APK (`chromachord/src/main/res/raw/licenses.txt`).
+Model akor, kamus akor, dan tabel DSP berasal dari rilis MIT/ISC di atas. Teks
+lengkap notice-nya ada di
+[`chordcore/THIRD_PARTY_NOTICES.md`](chordcore/THIRD_PARTY_NOTICES.md) dan ikut
+dikirim di dalam APK (`chromachord/src/main/res/raw/licenses.txt`).

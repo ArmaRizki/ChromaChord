@@ -1,8 +1,8 @@
 # chordcore
 
-The chord engine behind the rewritten Chord Tracker app: a Rust workspace that
-replaces Yamaha's DNN with [`openmirlab/lv-chordia`](https://github.com/openmirlab/lv-chordia)
-(MIT), and replaces the proprietary `libChordTracker.so` with code we own.
+The chord engine behind the ChromaChord Android app: a Rust workspace built on
+[`openmirlab/lv-chordia`](https://github.com/openmirlab/lv-chordia) (MIT), with
+the CQT, decoding and voicing code written here.
 
 Everything here is portable Rust. The Android app calls it through one thin JNI
 entry point and never sees the pipeline's internals.
@@ -275,10 +275,10 @@ duration honest about the analysis resolution.
 
 ## Chord types (M2)
 
-The model emits 25 qualities per root; the app shows the 34 types the original
-Chord Tracker used. They do not line up one-to-one, so `ct-taxonomy` maps by
-pitch content rather than by name: each dictionary entry becomes the app type
-whose pitch-class set is closest by symmetric difference.
+The model emits 25 qualities per root; the app shows 34 types. They do not line
+up one-to-one, so `ct-taxonomy` maps by pitch content rather than by name: each
+dictionary entry becomes the app type whose pitch-class set is closest by
+symmetric difference.
 
 | Dictionary label | App type | How |
 | --- | --- | --- |
@@ -351,9 +351,9 @@ with three shapes each. A four-chord song carries four diagrams, not 150.
 | On-bass | on/off | Keeps or drops slash basses |
 
 So the chart shows `original + transpose − capo`, and the shape drawn for that
-name at capo `c` sounds `original + transpose`. Verified against the Yamaha
-manual (transpose −6…+6, key changes) and against the worked example every
-capo tutorial uses: a song in Dm with capo 5 is written Am, and Dm still sounds.
+name at capo `c` sounds `original + transpose`. Transpose covers −6…+6 and capo
+0…7; the worked example every capo tutorial uses holds: a song in Dm with capo 5
+is written Am, and Dm still sounds.
 
 Transpose 0 must be a no-op, and it is checked two ways: `ct-arrange` compares
 the serialised report against the original, and the CLI gate hashes the JSON of
@@ -452,5 +452,4 @@ expected to be faster; that measurement is still outstanding.
 
 ## Licensing
 
-See `THIRD_PARTY_NOTICES.md`. No Yamaha code, weights, strings or branding are
-used or shipped.
+See `THIRD_PARTY_NOTICES.md` for the MIT and ISC notices that ship with the app.

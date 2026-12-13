@@ -62,7 +62,7 @@ tabel bila tidak bisa dilampirkan.
 
 ## Yang **tidak** ada di paket ini
 
-- Bobot model Yamaha (tidak boleh didistribusikan).
+- Bobot model milik pihak ketiga (tidak boleh didistribusikan).
 - Kode dari APK.
 - Dataset audio berlabel.
 
