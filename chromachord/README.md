@@ -189,8 +189,9 @@ $bt = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0"
 ```
 
 Hasilnya memakai v2 + v3 (AGP hanya v2) dengan sertifikat yang sama, jadi Play
-menerimanya. APK di `dist/` adalah hasil build AGP, bukan hasil tanda tangan
-ulang.
+menerimanya. APK di `dist/` adalah hasil build AGP apa adanya, bukan hasil tanda
+tangan ulang: v2 sudah cukup untuk `minSdk 30`, dan menandatangani ulang akan
+membuang blok `version-control-info.textproto` yang mencatat commit asalnya.
 
 ### Artefak rilis
 
