@@ -1,0 +1,12 @@
+# Build output
+/target/
+
+# Downloaded ONNX Runtime binaries (fetch per platform, never commit)
+/runtime/*.dll
+/runtime/*.so
+/runtime/*.dylib
+/runtime/*.zip
+
+# Generated test audio and analysis output
+/fixtures/*.wav
+/fixtures/*.json

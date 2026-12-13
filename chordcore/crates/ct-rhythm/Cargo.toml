@@ -1,0 +1,12 @@
+[package]
+name = "ct-rhythm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Bar grid and meter inference from chord changes"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

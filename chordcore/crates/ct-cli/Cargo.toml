@@ -1,0 +1,17 @@
+[package]
+name = "ct-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Command line driver for the chord engine"
+
+[[bin]]
+name = "ct-cli"
+path = "src/main.rs"
+
+[dependencies]
+ct-arrange = { path = "../ct-arrange" }
+ct-audio = { path = "../ct-audio" }
+ct-cqt = { path = "../ct-cqt" }
+ct-engine = { path = "../ct-engine" }
+serde_json = "1"

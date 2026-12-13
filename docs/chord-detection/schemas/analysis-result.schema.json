@@ -1,0 +1,245 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.local/schemas/analysis-result.schema.json",
+  "title": "ChordAnalysisResult",
+  "description": "Kontrak keluaran deteksi chord. Sumber kebenaran untuk bentuk output. v2 menambahkan rhythm (meter, tempo, grid birama), rawLabel dan typeSource.",
+  "type": "object",
+  "required": ["version", "audio", "rhythm", "segments"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 2
+    },
+    "audio": {
+      "type": "object",
+      "required": ["durationSec", "sampleRate"],
+      "additionalProperties": false,
+      "properties": {
+        "durationSec": { "type": "number", "minimum": 0 },
+        "sampleRate": { "type": "integer", "minimum": 8000 },
+        "channels": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "rhythm": {
+      "type": "object",
+      "description": "Grid yang diturunkan dari waktu pergantian chord, bukan dari onset audio.",
+      "required": [
+        "meter",
+        "tempoBpm",
+        "beatSeconds",
+        "barSeconds",
+        "firstDownbeatSec",
+        "beatFit",
+        "barFit",
+        "bars"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "meter": { "type": "string", "enum": ["3/4", "4/4"] },
+        "tempoBpm": { "type": "number", "exclusiveMinimum": 0 },
+        "beatSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "barSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "firstDownbeatSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Garis birama pertama pada atau setelah nol. Nol kecuali lagu mulai di tengah birama."
+        },
+        "beatFit": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fraksi pergantian chord dalam 15 % beat dari garis beat."
+        },
+        "barFit": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fraksi pergantian chord pada posisi kuat: garis birama, atau setengah birama pada 4/4."
+        },
+        "bars": {
+          "type": "array",
+          "description": "Birama yang menutupi 0..durationSec tanpa celah dan tanpa tumpang tindih.",
+          "items": { "$ref": "#/definitions/bar" }
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "required": ["root", "mode"],
+      "additionalProperties": false,
+      "properties": {
+        "root": { "type": "integer", "minimum": 0, "maximum": 11 },
+        "mode": { "type": "string", "enum": ["major", "minor", "unknown"] },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "description": "Segmen chord, tidak tumpang tindih, menutupi seluruh durasi.",
+      "items": { "$ref": "#/definitions/segment" }
+    },
+    "diagrams": {
+      "type": "array",
+      "description": "Satu diagram per chord yang berbeda, urut kemunculan pertama. Fret relatif terhadap capo.",
+      "items": { "$ref": "#/definitions/diagram" }
+    },
+    "diagnostics": {
+      "type": "object",
+      "description": "Opsional. Biaya per tahap dan detail tuning, untuk debug di perangkat.",
+      "additionalProperties": false,
+      "properties": {
+        "tuning": { "type": "number" },
+        "tuningBin": { "type": "integer", "minimum": 0 },
+        "frames": { "type": "integer", "minimum": 0 },
+        "frameSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "analyzedSeconds": { "type": "number", "minimum": 0 },
+        "timings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "resampleMs": { "type": "number", "minimum": 0 },
+            "tuningMs": { "type": "number", "minimum": 0 },
+            "planMs": { "type": "number", "minimum": 0 },
+            "cqtMs": { "type": "number", "minimum": 0 },
+            "inferenceMs": { "type": "number", "minimum": 0 },
+            "decodeMs": { "type": "number", "minimum": 0 },
+            "rhythmMs": { "type": "number", "minimum": 0 },
+            "totalMs": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["startSec", "endSec", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "startSec": { "type": "number", "minimum": 0 },
+          "endSec": { "type": "number", "minimum": 0 },
+          "label": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "chordType": {
+      "type": "string",
+      "description": "34 tipe musikal valid + 'N.C.' untuk tidak ada chord. 'CC' tidak dipakai (bukan chord).",
+      "enum": [
+        "N.C.",
+        "Maj", "Maj6", "Maj7", "Maj7#11", "MajAdd9", "Maj9", "6/9",
+        "aug",
+        "min", "min6", "min7", "min7b5", "minAdd9", "min9", "min11",
+        "minMaj7", "minMaj9",
+        "dim", "dim7",
+        "7", "7sus4", "7b5", "7/9", "7#11", "7/13", "7b9", "7b13", "7#9",
+        "Maj7aug", "7aug",
+        "1+8", "1+5", "sus4", "1+2+5"
+      ]
+    },
+    "segment": {
+      "type": "object",
+      "required": ["startSec", "endSec", "root", "type", "rawLabel", "typeSource"],
+      "additionalProperties": false,
+      "properties": {
+        "startSec": { "type": "number", "minimum": 0 },
+        "endSec": { "type": "number", "minimum": 0 },
+        "root": {
+          "description": "Pitch class 0..11 (0 = C). 127 = N.C.",
+          "type": "integer",
+          "enum": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 127]
+        },
+        "type": { "$ref": "#/definitions/chordType" },
+        "bass": {
+          "description": "Slash bass. null bila bass sama dengan root.",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 11
+        },
+        "rawLabel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Label asli kamus lv-chordia, mis. 'C:maj/3' atau 'N'. Dasar audit pemetaan tipe."
+        },
+        "typeSource": {
+          "type": "string",
+          "enum": ["exact", "nearest", "no-chord"],
+          "description": "exact: label kamus setara dengan tipe ini. nearest: dipilih lewat jarak pitch-class. no-chord: sentinel N."
+        },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "diagram": {
+      "type": "object",
+      "required": ["root", "type", "capo", "voicings"],
+      "additionalProperties": false,
+      "properties": {
+        "root": { "type": "integer", "minimum": 0, "maximum": 11 },
+        "type": { "$ref": "#/definitions/chordType" },
+        "bass": { "type": ["integer", "null"], "minimum": 0, "maximum": 11 },
+        "capo": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "voicings": {
+          "type": "array",
+          "description": "Bentuk jari, terbaik lebih dulu.",
+          "items": { "$ref": "#/definitions/voicing" }
+        }
+      }
+    },
+    "voicing": {
+      "type": "object",
+      "required": ["frets", "minFret", "maxFret", "fingers", "cost"],
+      "additionalProperties": false,
+      "properties": {
+        "frets": {
+          "type": "array",
+          "description": "Fret per senar, senar 6 ke 1 (rendah ke tinggi). -1 = mati, 0 = terbuka/capo.",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": { "type": "integer", "minimum": -1, "maximum": 24 }
+        },
+        "minFret": { "type": "integer", "minimum": 0, "maximum": 24 },
+        "maxFret": { "type": "integer", "minimum": 0, "maximum": 24 },
+        "fingers": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "barre": { "type": "integer", "minimum": 1, "maximum": 24 },
+        "cost": { "type": "number" }
+      }
+    },
+    "bar": {
+      "type": "object",
+      "required": ["index", "startSec", "endSec", "chords", "primary"],
+      "additionalProperties": false,
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "startSec": { "type": "number", "minimum": 0 },
+        "endSec": { "type": "number", "minimum": 0 },
+        "chords": {
+          "type": "array",
+          "description": "Chord yang berbunyi di birama ini, urut waktu, sudah dipotong ke batas birama.",
+          "items": {
+            "type": "object",
+            "required": ["name", "startSec", "endSec", "share"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "startSec": { "type": "number", "minimum": 0 },
+              "endSec": { "type": "number", "minimum": 0 },
+              "share": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Fraksi birama yang dicakup chord ini."
+              }
+            }
+          }
+        },
+        "primary": {
+          "type": ["string", "null"],
+          "description": "Chord dengan share terbesar. null bila birama tidak berisi chord."
+        }
+      }
+    }
+  }
+}

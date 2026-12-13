@@ -1,0 +1,129 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+// Signing material is read from `keystore.properties`, which is not in the
+// repository: it holds the path and passwords for the upload keystore. Without
+// it the release build is simply unsigned, which is what CI and a fresh
+// checkout get.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+android {
+    namespace 'id.chromachord'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'id.chromachord'
+        minSdk 30
+        targetSdk 36
+        versionCode 2
+        versionName '1.0.0'
+
+        ndk {
+            // The engine ships as a native library. Both ABIs are built so the
+            // debug APK also runs on an x86_64 emulator; the release APK narrows
+            // this to arm64-v8a below.
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
+    }
+
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            release {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            // Off by default so `assembleDebug` stays fast, but
+            // `-PminifyDebug` turns it on: that is how the R8 rules get
+            // exercised on the x86_64 emulator, which a release build cannot
+            // reach once x86_64 is excluded.
+            minifyEnabled project.hasProperty('minifyDebug')
+            shrinkResources project.hasProperty('minifyDebug')
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildFeatures {
+        compose true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            // The model, dictionary and CQT plans live beside the Rust
+            // workspace; they are packaged straight from there instead of
+            // being copied into the app tree.
+            assets.srcDirs += ["$rootDir/chordcore/assets"]
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+// Phones only: x86_64 is emulator scaffolding and costs ~45 MB. This has to go
+// through the variant API — `buildTypes.release.ndk.abiFilters` is accepted by
+// the DSL but ignored by AGP 8, which happily packages both ABIs.
+//
+// `-PallAbis` keeps x86_64 so a release build can still be installed on an
+// x86_64 emulator, which is the only way to run the R8 output before shipping.
+androidComponents {
+    onVariants(selector().withBuildType('release')) { variant ->
+        if (!project.hasProperty('allAbis')) {
+            variant.packaging.jniLibs.excludes.add('lib/x86_64/**')
+        }
+    }
+}
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2026.03.01')
+    implementation 'androidx.core:core-ktx:1.18.0'
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.10.0'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+
+    // `org.json` on the Android platform is a stub that throws in unit tests;
+    // this is the real implementation, so `Report.parse` can be tested on the
+    // JVM without an emulator.
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+}

@@ -1,0 +1,16 @@
+[package]
+name = "ct-jni"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "JNI bridge between the Android app and the chord engine"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ct-arrange = { path = "../ct-arrange" }
+ct-cqt = { path = "../ct-cqt" }
+ct-engine = { path = "../ct-engine" }
+jni = "0.21"
+serde_json = "1"

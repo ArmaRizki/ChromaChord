@@ -1,0 +1,13 @@
+[package]
+name = "ct-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "File decoding, downmix and rate conversion for the chord engine"
+
+[dependencies]
+ct-cqt = { path = "../ct-cqt" }
+# Decoding is desktop-side convenience only: the Android shell decodes with
+# MediaExtractor/MediaCodec and hands the engine raw PCM, so this dependency
+# never reaches the app binary.
+symphonia = { version = "0.5.4", features = ["mp3", "aac", "flac", "pcm", "wav", "isomp4", "ogg", "vorbis"] }

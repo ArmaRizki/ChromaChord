@@ -1,0 +1,740 @@
+package id.chromachord.ui
+
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import id.chromachord.analysis.AudioBudget
+import id.chromachord.analysis.BarChordView
+import id.chromachord.analysis.Engine
+import id.chromachord.analysis.Report
+import id.chromachord.analysis.Segment
+import id.chromachord.analysis.barChords
+import id.chromachord.analysis.deviceTotalRamBytes
+import id.chromachord.audio.AudioTooLongException
+import id.chromachord.audio.PcmDecoder
+import id.chromachord.data.Song
+import id.chromachord.data.SongStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var song by remember { mutableStateOf<Song?>(null) }
+    var baseJson by remember { mutableStateOf<String?>(null) }
+    var report by remember { mutableStateOf<Report?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var analyzing by remember { mutableStateOf(false) }
+    var elapsed by remember { mutableIntStateOf(0) }
+    var reloadKey by remember { mutableIntStateOf(0) }
+    var showSheet by remember { mutableStateOf(false) }
+
+    // Read once: RAM does not change, and the limit has to be known before the
+    // first decode so an over-long file is refused instead of analysed.
+    val maxSeconds = remember(context) {
+        AudioBudget.maxSeconds(deviceTotalRamBytes(context))
+    }
+
+    var transpose by rememberSaveable { mutableIntStateOf(0) }
+    var capo by rememberSaveable { mutableIntStateOf(0) }
+    var simplify by rememberSaveable { mutableStateOf(false) }
+    var onBass by rememberSaveable { mutableStateOf(true) }
+
+    var positionSec by remember { mutableFloatStateOf(0f) }
+    var durationSec by remember { mutableFloatStateOf(0f) }
+    var playing by remember { mutableStateOf(false) }
+    var prepared by remember { mutableStateOf(false) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
+
+    val player = remember { MediaPlayer() }
+    DisposableEffect(Unit) {
+        // The callback fires on the thread that created the player, which is
+        // the main thread here, so it may touch Compose state.
+        player.setOnCompletionListener {
+            playing = false
+            positionSec = 0f
+        }
+        onDispose {
+            runCatching {
+                player.setOnCompletionListener(null)
+                player.release()
+            }
+        }
+    }
+
+    // Load the cached analysis, or run one.
+    LaunchedEffect(songId, reloadKey) {
+        error = null
+        prepared = false
+        playing = false
+        positionSec = 0f
+        val loaded = withContext(Dispatchers.IO) { store.get(songId) }
+        song = loaded
+        if (loaded == null) {
+            error = "Lagu tidak ditemukan."
+            return@LaunchedEffect
+        }
+
+        val cached = loaded.reportJson
+        if (cached != null) {
+            baseJson = cached
+            val parsed = runCatching { Report.parse(cached) }.getOrNull()
+            report = parsed
+            if (parsed == null) {
+                error = "Cache analisis rusak. Jalankan analisis ulang."
+            } else {
+                durationSec = parsed.durationSec.toFloat()
+            }
+            return@LaunchedEffect
+        }
+
+        analyzing = true
+        try {
+            val pcm = withContext(Dispatchers.IO) {
+                PcmDecoder.decode(context, loaded.uri.toUri(), maxSeconds)
+            }
+            val json = withContext(Dispatchers.IO) {
+                Engine.analyze(context, pcm.samples, pcm.count, pcm.sampleRate, pcm.channels)
+            }
+            val parsed = Report.parse(json)
+            withContext(Dispatchers.IO) {
+                store.saveAnalysis(songId, parsed.durationSec, parsed.preview(), json)
+            }
+            song = withContext(Dispatchers.IO) { store.get(songId) }
+            baseJson = json
+            report = parsed
+            durationSec = parsed.durationSec.toFloat()
+        } catch (tooLong: AudioTooLongException) {
+            // Say the limit, not just "too long": the number comes from this
+            // device's RAM, so the same file may be fine on another phone.
+            val megabytes = String
+                .format(Locale.US, "%.1f", AudioBudget.BYTES_PER_SECOND / 1_000_000.0)
+                .replace('.', ',')
+            val limit = formatTime(tooLong.limitSec.toDouble())
+            val head = if (tooLong.durationSec > 0) {
+                "Berkas ini ${formatTime(tooLong.durationSec.toDouble())} panjangnya, " +
+                    "sedangkan batas di perangkat ini $limit."
+            } else {
+                "Berkas ini lebih panjang dari batas di perangkat ini, $limit."
+            }
+            error = "$head Analisis memakai sekitar $megabytes MB memori untuk setiap " +
+                "detik audio, jadi berkas yang lebih panjang akan dimatikan sistem. " +
+                "Potong dulu berkasnya, lalu tambahkan lagi."
+
+            // Record the length so the library row stops claiming the file is
+            // ready to analyse; it never will be, on this device.
+            if (tooLong.durationSec > 0) {
+                withContext(Dispatchers.IO) {
+                    store.setDuration(songId, tooLong.durationSec.toDouble())
+                }
+            }
+        } catch (outOfMemory: OutOfMemoryError) {
+            // The duration guard is arithmetic on a measured constant, so it can
+            // still be wrong for a file whose real length differs from its
+            // header, or on a device that shares RAM with something heavy. An
+            // `Error` is not caught by `catch (Throwable)` callers expecting an
+            // `Exception`, so it is named here rather than left to kill the app.
+            error = "Memori tidak cukup untuk lagu ini. Tutup aplikasi lain lalu " +
+                "coba lagi, atau potong berkasnya dulu. Batas di perangkat ini " +
+                "${formatTime(maxSeconds.toDouble())}."
+        } catch (failure: Throwable) {
+            error = failure.message ?: "Analisis gagal."
+        } finally {
+            analyzing = false
+        }
+    }
+
+    LaunchedEffect(analyzing) {
+        elapsed = 0
+        while (analyzing) {
+            delay(1000)
+            elapsed++
+        }
+    }
+
+    // Re-arrange whenever a control moves. Transpose 0 with everything else at
+    // its default is the cached report itself.
+    LaunchedEffect(baseJson, transpose, capo, simplify, onBass) {
+        val base = baseJson ?: return@LaunchedEffect
+        val untouched = transpose == 0 && capo == 0 && !simplify && onBass
+        val json = if (untouched) {
+            base
+        } else {
+            withContext(Dispatchers.Default) {
+                runCatching { Engine.arrange(base, transpose, capo, simplify, onBass) }.getOrNull()
+            }
+        }
+        if (json != null) {
+            report = runCatching { Report.parse(json) }.getOrNull()
+        }
+    }
+
+    // Prepare playback once the URI is known. `reloadKey` is part of the key
+    // because a re-analysis resets `prepared` but keeps the same URI; without
+    // it the player would stay unprepared until the screen is reopened.
+    LaunchedEffect(song?.uri, reloadKey) {
+        val uriText = song?.uri ?: return@LaunchedEffect
+        prepared = false
+        playing = false
+        positionSec = 0f
+        playbackError = null
+
+        val outcome = withContext(Dispatchers.IO) {
+            runCatching {
+                player.reset()
+                // `reset` returns the player to its idle state, so the audio
+                // attributes have to be set again for every source.
+                player.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build(),
+                )
+                player.setDataSource(context, uriText.toUri())
+                player.prepare()
+                player.duration
+            }
+        }
+
+        outcome
+            .onSuccess { millis ->
+                prepared = true
+                // The container's duration is more reliable than the analysed
+                // one, which stops at the last decoded frame.
+                if (millis > 0) durationSec = millis / 1000f
+            }
+            .onFailure { failure ->
+                playbackError = failure.message ?: failure.toString()
+            }
+    }
+
+    LaunchedEffect(playing, prepared) {
+        if (!prepared) return@LaunchedEffect
+        while (playing) {
+            positionSec = player.currentPosition / 1000f
+            delay(100)
+        }
+    }
+
+    val barViews by remember {
+        derivedStateOf { report?.barChords() ?: emptyList() }
+    }
+    val barIndex = report?.barAt(positionSec.toDouble())?.index ?: 0
+    val currentChords: List<BarChordView> = barViews.getOrNull(barIndex).orEmpty()
+    val currentSegment: Segment? =
+        currentChords.maxByOrNull { it.share }?.segment ?: report?.segments?.firstOrNull()
+
+    val togglePlayback = {
+        if (prepared) {
+            if (playing) {
+                player.pause()
+                playing = false
+            } else {
+                player.start()
+                playing = true
+            }
+        }
+    }
+    val seekTo: (Double) -> Unit = { seconds ->
+        if (prepared) {
+            val millis = (seconds.coerceIn(0.0, durationSec.toDouble()) * 1000).toInt()
+            player.seekTo(millis)
+            positionSec = millis / 1000f
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            song?.title ?: "Lagu",
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        report?.let {
+                            Text(
+                                "${it.meter} · %.0f BPM · ${it.bars.size} birama".format(it.tempoBpm),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                    }
+                },
+                actions = {
+                    if (report != null) {
+                        IconButton(onClick = { showSheet = true }) {
+                            Icon(Icons.Filled.Settings, contentDescription = "Tampilan")
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+            )
+        },
+        bottomBar = {
+            if (report != null) {
+                PlayerBar(
+                    playing = playing,
+                    prepared = prepared,
+                    position = positionSec,
+                    duration = durationSec,
+                    error = playbackError,
+                    onToggle = togglePlayback,
+                    onSeek = { seekTo(it.toDouble()) },
+                )
+            }
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            when {
+                analyzing -> AnalysisProgress(elapsed)
+
+                report == null && error != null -> ErrorState(
+                    message = error!!,
+                    onRetry = { reloadKey++ },
+                    onBack = onBack,
+                )
+
+                report != null -> {
+                    val loaded = report!!
+                    CurrentChordCard(
+                        segment = currentSegment,
+                        report = loaded,
+                        capo = capo,
+                        barIndex = barIndex,
+                    )
+                    ChordChart(
+                        report = loaded,
+                        barViews = barViews,
+                        currentBar = barIndex,
+                        playing = playing,
+                        onSeek = seekTo,
+                    )
+                    HorizontalDivider()
+                    BarList(
+                        report = loaded,
+                        barViews = barViews,
+                        currentBar = barIndex,
+                        playing = playing,
+                        onSeek = seekTo,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+
+    if (showSheet) {
+        ArrangementSheet(
+            transpose = transpose,
+            capo = capo,
+            simplify = simplify,
+            onBass = onBass,
+            onTranspose = { transpose = it },
+            onCapo = { capo = it },
+            onSimplify = { simplify = it },
+            onOnBass = { onBass = it },
+            onReanalyze = {
+                scope.launch {
+                    withContext(Dispatchers.IO) { store.clearAnalysis(songId) }
+                    baseJson = null
+                    report = null
+                    reloadKey++
+                }
+            },
+            onDismiss = { showSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun CurrentChordCard(
+    segment: Segment?,
+    report: Report,
+    capo: Int,
+    barIndex: Int,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    segment?.displayName ?: "—",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Birama ${barIndex + 1} dari ${report.bars.size}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (segment != null && segment.typeSource == "nearest") {
+                    Text(
+                        "Perkiraan terdekat dari ${segment.rawLabel}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            ChordDiagramStrip(
+                diagram = segment?.let { report.diagramFor(it) },
+                capo = capo,
+                modifier = Modifier.width(176.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChordChart(
+    report: Report,
+    barViews: List<List<BarChordView>>,
+    currentBar: Int,
+    playing: Boolean,
+    onSeek: (Double) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(currentBar, playing) {
+        if (playing) listState.animateScrollToItem(currentBar.coerceAtLeast(0))
+    }
+
+    LazyRow(
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        itemsIndexed(barViews) { index, chords ->
+            val isCurrent = index == currentBar
+            Column(
+                Modifier
+                    .width(64.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (isCurrent) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                    )
+                    .clickable { onSeek(report.bars[index].startSec) }
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    "${index + 1}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (chords.isEmpty()) {
+                    Text("—", style = MaterialTheme.typography.titleSmall)
+                } else {
+                    for (chord in chords.take(2)) {
+                        Text(
+                            chord.segment.displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BarList(
+    report: Report,
+    barViews: List<List<BarChordView>>,
+    currentBar: Int,
+    playing: Boolean,
+    onSeek: (Double) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(currentBar, playing) {
+        if (playing) listState.animateScrollToItem(currentBar.coerceAtLeast(0))
+    }
+
+    LazyColumn(
+        modifier = modifier,
+        state = listState,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        itemsIndexed(barViews) { index, chords ->
+            val isCurrent = index == currentBar
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    )
+                    .clickable { onSeek(report.bars[index].startSec) }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "%02d".format(index + 1),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(30.dp),
+                )
+                Text(
+                    formatTime(report.bars[index].startSec),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(52.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    if (chords.isEmpty()) {
+                        Text(
+                            "—",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        for (chord in chords) {
+                            Text(
+                                chord.segment.displayName,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (chord.share > 0.5f) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerBar(
+    playing: Boolean,
+    prepared: Boolean,
+    position: Float,
+    duration: Float,
+    error: String?,
+    onToggle: () -> Unit,
+    onSeek: (Float) -> Unit,
+) {
+    var dragging by remember { mutableStateOf<Float?>(null) }
+
+    Surface(tonalElevation = 3.dp) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FilledIconButton(
+                onClick = onToggle,
+                enabled = prepared,
+                modifier = Modifier.size(44.dp),
+            ) {
+                if (playing) PauseGlyph() else Icon(Icons.Filled.PlayArrow, contentDescription = "Putar")
+            }
+            if (error != null) {
+                Text(
+                    "Audio tidak bisa diputar: $error",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            } else {
+                Text(
+                    formatTime((dragging ?: position).toDouble()),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+                Slider(
+                    value = (dragging ?: position).coerceIn(0f, duration.coerceAtLeast(1f)),
+                    onValueChange = { dragging = it },
+                    onValueChangeFinished = {
+                        dragging?.let(onSeek)
+                        dragging = null
+                    },
+                    valueRange = 0f..duration.coerceAtLeast(1f),
+                    modifier = Modifier.weight(1f),
+                    enabled = prepared,
+                )
+                Text(
+                    formatTime(duration.toDouble()),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PauseGlyph() {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(14.dp)) {
+        val width = size.width * 0.3f
+        val gap = size.width * 0.18f
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(0f, 0f),
+            size = Size(width, size.height),
+            cornerRadius = CornerRadius(1.5f, 1.5f),
+        )
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(width + gap, 0f),
+            size = Size(width, size.height),
+            cornerRadius = CornerRadius(1.5f, 1.5f),
+        )
+    }
+}
+
+@Composable
+private fun AnalysisProgress(elapsed: Int) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        CircularProgressIndicator()
+        Spacer(Modifier.height(20.dp))
+        Text("Menganalisis audio…", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "$elapsed detik",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Model berjalan di perangkat ini. Lagu lima menit bisa butuh sekitar satu menit di ponsel.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ErrorState(message: String, onRetry: () -> Unit, onBack: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Tidak bisa menganalisis", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = onRetry) { Text("Coba lagi") }
+                TextButton(onClick = onBack) { Text("Kembali") }
+            }
+        }
+    }
+}

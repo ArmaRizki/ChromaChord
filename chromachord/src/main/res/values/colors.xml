@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The icon is the ChromaChord wordmark, and the wordmark was drawn on a
+      white field: a tinted background would mute the grey half of it.
+    -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

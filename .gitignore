@@ -1,0 +1,31 @@
+# Gradle / Android
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+.kotlin/
+.cxx/
+*.hprof
+
+# Signing material: never commit the keystore or its passwords.
+keystore.properties
+*.jks
+*.keystore
+
+# Rust
+target/
+
+# Built APKs/AABs copied here for sideloading
+dist/
+
+# ONNX Runtime for the desktop CLI (downloaded, ~30 MB)
+/chordcore/runtime/
+
+# Decompiled original app (jadx output, 121 MB). Regenerate it with the
+# command in README.md; it is reference material, not source.
+/app/
+
+# OS noise
+Thumbs.db
+.DS_Store

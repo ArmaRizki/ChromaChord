@@ -1,0 +1,12 @@
+[package]
+name = "ct-guitar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Guitar voicing search for detected chords"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+ct-taxonomy = { path = "../ct-taxonomy" }

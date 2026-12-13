@@ -1,0 +1,6 @@
+rootProject.name = 'ChromaChord'
+
+// The decompiled Yamaha sources remain in `app/` as a reference only. They are
+// deliberately not part of the build any more, so the original package, assets
+// and native libraries can never be packaged into the new app.
+include 'chromachord'

@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/ct-cqt", "crates/ct-decode", "crates/ct-model", "crates/ct-audio", "crates/ct-rhythm", "crates/ct-taxonomy", "crates/ct-guitar", "crates/ct-engine", "crates/ct-arrange", "crates/ct-jni", "crates/ct-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+
+
+

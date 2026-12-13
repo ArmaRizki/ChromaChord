@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nothing in ChromaChord is worth backing up.
+
+  The library rows hold SAF URIs that only resolve on the device that granted
+  them, and the audio itself is never copied into the app. A restored database
+  would be a list of rows that cannot be opened, so both cloud backup and
+  device-to-device transfer exclude everything.
+
+  This file exists for Android 12 and newer, where `android:allowBackup` no
+  longer covers transfer; `allowBackup="false"` still stops older releases.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,9 @@
+[package]
+name = "ct-taxonomy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Map LV-Chordia chord shapes onto the app's chord types"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

@@ -1,0 +1,16 @@
+[package]
+name = "ct-arrange"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Display arrangement: transpose, capo and chord simplification"
+
+[dependencies]
+ct-engine = { path = "../ct-engine" }
+ct-guitar = { path = "../ct-guitar" }
+ct-taxonomy = { path = "../ct-taxonomy" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+ct-rhythm = { path = "../ct-rhythm" }
+serde_json = "1"

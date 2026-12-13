@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      extractNativeLibs is on so libonnxruntime.so lands in the app's native
+      library directory. The engine loads it by bare name at run time (the ort
+      `load-dynamic` feature), which only resolves when the file is extracted.
+
+      allowBackup is off: the library rows point at SAF URIs that only mean
+      something on this device, and the audio itself is never copied, so a
+      restored database would be a list of rows that cannot be opened. Nothing
+      else in the app is worth backing up. dataExtractionRules says the same
+      thing for Android 12+, where allowBackup no longer covers device
+      transfer.
+    -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:extractNativeLibs="true"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="ChromaChord"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ChromaChord">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.ChromaChord">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

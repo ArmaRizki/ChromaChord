@@ -1,0 +1,262 @@
+# ChromaChord
+
+Chord chart dari audio, sepenuhnya di perangkat. Pilih lagu lewat pemilih file
+sistem, tunggu analisis, lalu lihat bagan akor per birama, daftar akor, diagram
+gitar, transpose dan capo.
+
+Ini pengganti UI aplikasi Yamaha Chord Tracker: tidak ada koneksi instrumen,
+ekspor PDF, rekaman, lagu demo, atau penjelajah MediaStore. Mesin akornya ada di
+[`../chordcore`](../chordcore) (Rust + lv-chordia, MIT), dan aplikasi ini hanya
+menyentuhnya lewat `ct-jni`.
+
+## Prasyarat
+
+| Alat | Versi yang dipakai |
+| --- | --- |
+| JDK | 21 (`C:\Users\<user>\.jdks\jbr-21.0.11`) |
+| Android SDK | compileSdk 36, build-tools 36.0.0 |
+| Android NDK | 28.2.13676358 |
+| Rust | stable + `cargo-ndk` 4.1.2 |
+
+`JAVA_HOME` sudah dipatok di `../gradle.properties`; kalau JDK 21 ada di lokasi
+lain, ubah baris `org.gradle.java.home` di sana.
+
+## Build
+
+Native library harus dibangun dulu — Gradle tidak memanggil Cargo:
+
+```powershell
+cd ..\chordcore
+$env:ANDROID_NDK_HOME = "$env:LOCALAPPDATA\Android\Sdk\ndk\28.2.13676358"
+cargo ndk -t arm64-v8a -t x86_64 -o ..\chromachord\src\main\jniLibs build --release -p ct-jni
+```
+
+Lalu dari root repo:
+
+```powershell
+.\gradlew.bat :chromachord:assembleDebug
+```
+
+Pasang ke perangkat/emulator:
+
+```powershell
+adb install -r chromachord\build\outputs\apk\debug\chromachord-debug.apk
+```
+
+### ABI
+
+| Build | ABI | Ukuran APK |
+| --- | --- | --- |
+| debug | `arm64-v8a` + `x86_64` | ±73 MB |
+| release | `arm64-v8a` saja | ±26 MB |
+
+`x86_64` hanya untuk emulator. Rilis membuangnya lewat
+`androidComponents { onVariants(...) { packaging.jniLibs.excludes.add('lib/x86_64/**') } }`
+di `build.gradle` — `buildTypes.release.ndk.abiFilters` diterima DSL tapi
+diabaikan AGP 8, dan APK rilis tetap keluar dengan dua ABI kalau ditulis begitu.
+
+`-PallAbis` mempertahankan `x86_64` di build rilis, satu-satunya cara menjalankan
+hasil R8 di emulator sebelum dirilis.
+
+`libonnxruntime.so` (34,6 MB arm64) ikut di `jniLibs/`, bukan diunduh saat
+runtime. Ia diambil dari AAR `onnxruntime-android` 1.32.0. `ort` dibangun dengan
+fitur `load-dynamic` dan mencari library itu dengan nama polos, jadi
+`android:extractNativeLibs="true"` di manifest wajib.
+
+### R8
+
+Rilis di-minify dan resource-nya di-shrink: dex turun dari 21 MB ke 1,8 MB, dan
+APK rilis akhirnya 26 MB. Aturan yang perlu ada hanya satu — `NativeBridge`
+dipanggil dari C lewat nama, jadi method native-nya tidak boleh diganti nama
+(`proguard-rules.pro`).
+
+R8 tidak bisa diuji lewat build rilis di emulator x86_64, jadi jalurnya diuji
+dengan `-PminifyDebug`, yang menyalakan konfigurasi R8 yang sama pada build
+debug:
+
+```powershell
+.\gradlew.bat :chromachord:assembleDebug -PminifyDebug
+```
+
+Itu yang dipakai untuk memverifikasi pustaka, dialog lisensi, analisis ulang,
+dan transpose pada hasil R8.
+
+Sesudah build `-PminifyDebug`, jalankan `clean` sebelum `assembleDebug` biasa:
+Gradle tidak membuang dex hasil R8, sehingga APK debug bisa tetap 82 MB padahal
+isinya 72 MB. Build dari keadaan bersih deterministik.
+
+### Ikon
+
+Ikon launcher adalah wordmark ChromaChord dari `design/logo-source.jpg`, bukan
+gambar baru: kelima `mipmap-*` berisi raster wordmark di atas bidang putih, dan
+`mipmap-anydpi/ic_launcher.xml` merangkainya sebagai adaptive icon. Latarnya
+putih karena logo aslinya memang di atas putih dan separuh kata ("Chord")
+berwarna abu-abu; latar berwarna akan menenggelamkan bagian itu.
+
+Ukuran, koordinat potongan, dan cara membuat ulang ada di
+[`design/README.md`](design/README.md).
+
+### Aset model
+
+`build.gradle` menambahkan `../chordcore/assets` sebagai `assets.srcDirs`, jadi
+model dan tabel DSP tidak disalin ke pohon aplikasi. Isinya:
+
+| Berkas | Asal |
+| --- | --- |
+| `lv_chordia.onnx` | rilis `openmirlab/lv-chordia-onnx` |
+| `chords.json` | `openmirlab/lv-chordia` |
+| `plan-*.bin`, `plan-*.json` | tabel CQT dari rilis yang sama (dihasilkan librosa) |
+| `manifest.json` | hash dan metadata rilis |
+
+Semua dipatok ke revisi `30ca3b290eeed981539a6c8a757da18613972b21`. Pada
+peluncuran pertama aset disalin dari APK ke `filesDir` (`data/AssetInstaller.kt`)
+supaya ONNX Runtime bisa membukanya sebagai file biasa.
+
+## Menandatangani rilis
+
+Keystore sudah dibuat: `chromachord-upload.jks` di root repo (PKCS12, RSA 4096,
+berlaku 10.000 hari, alias `chromachord`), dan `keystore.properties` di sebelahnya
+sudah terisi. Keduanya **tidak** masuk repo (`.gitignore`).
+
+Sertifikat rilis:
+
+```
+SHA-256 99:02:C1:13:72:ED:1F:6E:CA:03:8F:1D:B4:D0:58:02:D5:C9:A4:63:F6:C2:3F:FB:2D:22:AA:7E:0A:44:FC:80
+```
+
+> **Cadangkan `chromachord-upload.jks` dan `keystore.properties` sekarang.**
+> Keduanya identitas aplikasi ini untuk selamanya. Kalau hilang, aplikasi yang
+> sudah terpasang tidak bisa diperbarui lagi — hanya bisa dicopot lalu dipasang
+> ulang dengan tanda tangan baru, dan daftar lagu pengguna ikut hilang. Simpan
+> di dua tempat (mis. password manager + berkas luring). Jangan commit.
+
+Kalau perlu membuat ulang dari nol di mesin lain, urutannya sama seperti semula:
+
+```powershell
+keytool -genkeypair -v -keystore chromachord-upload.jks -alias chromachord -keyalg RSA -keysize 4096 -validity 10000 -storetype PKCS12
+```
+
+`keytool` ada di JDK 21 (`$env:JAVA_HOME\bin\keytool.exe`).
+
+`build.gradle` membaca `keystore.properties` kalau ada dan memakai
+`signingConfigs.release`. Tanpa berkas itu `assembleRelease` tetap berhasil dan
+menghasilkan `chromachord-release-unsigned.apk`, yang tidak bisa dipasang — itu
+keadaan checkout baru, bukan keadaan repo ini.
+
+Verifikasi setelah build:
+
+```powershell
+$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\apksigner.bat verify --print-certs `
+  chromachord\build\outputs\apk\release\chromachord-release.apk
+```
+
+`apksigner` butuh `JAVA_HOME`; tanpa itu ia berhenti dengan "JAVA_HOME is not
+set".
+
+APK rilis memakai skema tanda tangan v2. v1 dilaporkan `false` dan itu memang
+benar: `minSdk 30` tidak pernah membaca v1.
+
+### Artefak rilis
+
+| Berkas | Isi |
+| --- | --- |
+| `dist/ChromaChord-1.0.0-release.apk` | 26,2 MB, arm64-v8a saja, bertanda tangan |
+| `dist/ChromaChord-1.0.0-release.aab` | 27,0 MB, untuk Play Store |
+| `dist/mapping-1.0.0/mapping.txt` | peta deobfuscation untuk crash report R8 |
+
+`mapping.txt` harus diunggah bersama setiap AAB; tanpanya stack trace rilis
+hanya berisi nama kelas hasil obfuscation.
+
+## Batas durasi
+
+Analisis memuat seluruh lagu ke dalam satu tensor `[frames, 288]`, dan 50 layer
+`Conv` menyimpan aktivasi untuk setiap frame. Jadi puncak memori tumbuh lurus
+dengan durasi, bukan dengan ukuran berkas:
+
+| Durasi | Puncak PSS |
+| --- | --- |
+| 20 detik | 107 MB |
+| 366 detik | 1,98 GB |
+| 480 detik | dimatikan `lowmemorykiller` |
+
+Itu ≈5,6 MB per detik audio, diukur di emulator 3,8 GB. Karena yang habis memori
+native, `largeHeap` tidak menolong, dan yang terjadi bukan
+`OutOfMemoryError` — prosesnya dibunuh kernel, tanpa crash log. Aplikasi karena
+itu menolak berkas terlalu panjang **sebelum** mendekode:
+
+```
+batas = 0,60 × RAM perangkat ÷ 5,6 MB/detik
+```
+
+| RAM | Batas |
+| --- | --- |
+| 2 GB | 3:34 |
+| 3,8 GB (emulator) | 7:19 |
+| 6 GB | 10:42 |
+| 8 GB | 14:17 |
+
+Angkanya ditampilkan di pesan kesalahan, bukan disembunyikan, karena batasnya
+bergantung pada perangkat: berkas 8 menit bisa ditolak di ponsel 2 GB dan
+diterima di ponsel 8 GB. Batas keras 30 menit berlaku walau RAM-nya besar.
+
+0,60 dipilih supaya analisis tidak mengusir aplikasi lain; 1,0 adalah angka
+yang benar-benar dicapai proses sebelum kernel menengahi, dan pada 6 menit
+emulator memang sempat membunuh DocumentsUI dan launcher. Rumusnya ada di
+`analysis/AudioBudget.kt` dan diuji terhadap kedua angka pengukuran itu
+(`AudioBudgetTest`).
+
+Perbaikan sebenarnya adalah inferensi bertahap: potong CQT dengan overlap,
+jalankan model per potongan, sambungkan hasilnya. Memori jadi konstan, tapi
+hasilnya tidak lagi identik bit per bit dengan referensi, sehingga gate paritas
+300 detik harus divalidasi ulang. Itu pekerjaan tersendiri, bukan perbaikan
+rilis.
+
+Penjagaan berlapis, karena rumus di atas tetap sebuah perkiraan:
+
+1. Durasi dari container diperiksa lebih dulu, sebelum satu sampel dialokasikan.
+2. Jumlah sampel diperiksa saat menambah, untuk container yang durasinya kosong
+   atau salah.
+3. `OutOfMemoryError` tetap ditangkap dan ditampilkan sebagai pesan, bukan
+   dibiarkan mematikan proses.
+
+Kalau berkas ditolak, panjangnya disimpan ke baris pustaka, sehingga tertulis
+"Belum dianalisis · 8:00" — bukan "Siap dianalisis" untuk berkas yang tidak akan
+pernah bisa dianalisis di perangkat itu.
+
+### Emulator x86_64 dan APK arm64
+
+Emulator AVD di mesin ini **x86_64 dengan lapisan terjemahan ARM**
+(`ro.dalvik.vm.native.bridge=libndk_translation.so`), jadi APK rilis arm64-only
+memang terpasang di sana. Tapi analisis pertama langsung mematikan proses:
+`dlopen` pada `libonnxruntime.so` versi ARM gagal di dalam penerjemah, dan
+`ort::setup_api` memanggil `abort()`.
+
+Itu batas penerjemah, bukan bug rilis. Untuk menguji di emulator, pakai
+`assembleRelease -PallAbis` (ada `libonnxruntime.so` x86_64 asli). Yang dikirim
+ke Play Store tetap build arm64-only, dan verifikasinya harus di ponsel ARM fisik.
+
+## Tes
+
+```powershell
+.\gradlew.bat :chromachord:testDebugUnitTest
+```
+
+33 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
+(`../chordcore/fixtures/song-300s.json`), penamaan 34 tipe akor, format waktu,
+dan batas durasi. Tes memakai `org.json` asli, karena `org.json` di Android
+adalah stub yang melempar di JVM.
+
+## Lisensi pihak ketiga
+
+Teks lengkap ada di `src/main/res/raw/licenses.txt` dan ditampilkan dari ikon
+info di bilah atas layar pustaka. MIT (lv-chordia, ONNX Runtime) dan ISC
+(librosa) mewajibkan notice ikut bersama binary, jadi teksnya harus ada di dalam
+APK, bukan hanya di repo. Lihat juga
+[`../chordcore/THIRD_PARTY_NOTICES.md`](../chordcore/THIRD_PARTY_NOTICES.md).
+
+## Yang belum ada
+
+- Deteksi kunci lagu dan struktur (intro/verse/chorus).
+- Layar pengaturan global; transpose, capo dan penyederhanaan masih per lagu.
+- Pengukuran di perangkat ARM fisik (emulator x86_64 sudah diukur; lihat
+  bagian "Inference tuning" di [`../chordcore/README.md`](../chordcore/README.md)).
