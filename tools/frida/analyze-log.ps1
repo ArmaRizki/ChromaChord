@@ -1,6 +1,6 @@
 # analyze-log.ps1
 #
-# Mengolah JSONL keluaran chordtracker-hooks.js menjadi tabel yang bisa
+# Mengolah JSONL keluaran hooks.js menjadi tabel yang bisa
 # dibaca, termasuk menjawab pertanyaan: q (kode/12) -> tipe chord apa?
 #
 # Pakai:

@@ -1,10 +1,10 @@
-# Instrumen Frida untuk Chord Tracker
+# Instrumen Frida untuk analisis native
 
 Dua berkas:
 
 | Berkas | Fungsi |
 |---|---|
-| `chordtracker-hooks.js` | skrip Frida: memasang hook pada `libChordTracker.so` |
+| `hooks.js` | skrip Frida: memasang hook pada pustaka native aplikasi target |
 | `analyze-log.ps1` | mengolah log JSONL menjadi tabel (termasuk peta `q → tipe chord`) |
 
 Tujuannya menjawab tiga hal yang tidak bisa dipastikan dari analisis statis:
@@ -19,7 +19,7 @@ Tujuannya menjawab tiga hal yang tidak bisa dipastikan dari analisis statis:
 
 - Perangkat **root** dengan `frida-server` yang cocok arsitekturnya (arm64-v8a).
 - Frida CLI di PC: `pip install frida-tools`.
-- APK: `jp.co.yamaha.emi.chordtracker` versi **2.3.9.0**.
+- APK target versi **2.3.9.0** (sudah terpasang di perangkat).
 - APK ini **release** (tidak `debuggable`), jadi pakai `frida-server`, bukan
   `frida --realm` atau repack gadget (kecuali memang mau repack).
 
@@ -36,16 +36,17 @@ frida-ps -U | head
 
 ## 2. Menjalankan
 
+Ganti `$PKG` dengan package APK target (`adb shell pm list packages` kalau lupa).
 Cara paling bersih — spawn, tangkap dari awal:
 
 ```bash
-frida -U -f jp.co.yamaha.emi.chordtracker -l chordtracker-hooks.js --no-pause
+frida -U -f $PKG -l hooks.js --no-pause
 ```
 
 Atau tempel ke aplikasi yang sudah jalan:
 
 ```bash
-frida -U jp.co.yamaha.emi.chordtracker -l chordtracker-hooks.js
+frida -U $PKG -l hooks.js
 ```
 
 Setelah itu **lakukan satu analisis lagu** (Analyze). Log mengalir di console dan

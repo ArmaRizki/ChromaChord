@@ -1,13 +1,13 @@
 'use strict';
 /*
- * Chord Tracker (jp.co.yamaha.emi.chordtracker) — Frida instrumentation
- * ---------------------------------------------------------------------
+ * Frida instrumentation for the native chord engine
+ * -------------------------------------------------
  * Semua simbol berasal dari `rabin2 -E libChordTracker.so` dan sudah
  * diverifikasi lewat disassembly (lihat ANALYSIS-native.md).
  *
- * Pakai:
- *   frida -U -f jp.co.yamaha.emi.chordtracker -l chordtracker-hooks.js --no-pause
- *   frida -U jp.co.yamaha.emi.chordtracker -l chordtracker-hooks.js
+ * Pakai (ganti $PKG dengan package APK target):
+ *   frida -U -f $PKG -l hooks.js --no-pause
+ *   frida -U $PKG -l hooks.js
  *
  * Keluaran:
  *   console (JSON per baris) + file JSONL di CFG.outFile

@@ -163,7 +163,7 @@ Ini penting: **tipe chord bukan diturunkan dari kode**, melainkan field tersendi
 yang sudah terisi sebelum `setAccelChordData` dipanggil. Titik konversi
 `kode → (root, type, bass)` karena itu berada di antara keluaran MAHA dan
 pemanggilan fungsi ini — dan itulah yang divalidasi oleh hook Frida
-(`tools/frida/chordtracker-hooks.js`).
+(`tools/frida/hooks.js`).
 
 
 ---
@@ -450,12 +450,12 @@ Tersedia di `tools/frida/`:
 
 | Berkas | Isi |
 |---|---|
-| `chordtracker-hooks.js` | hook pada `DictParser`, `OfflineHmm`, `AnalyzedInfo`, konversi kode→root |
+| `hooks.js` | hook pada `DictParser`, `OfflineHmm`, `AnalyzedInfo`, konversi kode→root |
 | `analyze-log.ps1` | pengolah JSONL → tabel `q → tipe`, cek `root = code % 12` |
 | `README-frida.md` | cara pasang `frida-server`, menjalankan, dan membaca hasil |
 
 ```bash
-frida -U -f jp.co.yamaha.emi.chordtracker -l tools/frida/chordtracker-hooks.js --no-pause
+frida -U -f $PKG -l tools/frida/hooks.js --no-pause
 # lakukan satu Analyze, lalu:
 adb pull /sdcard/Download/ct-hooks.jsonl
 powershell -ExecutionPolicy Bypass -File tools\frida\analyze-log.ps1 -Log .\ct-hooks.jsonl
