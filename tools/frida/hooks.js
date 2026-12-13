@@ -2,7 +2,7 @@
 /*
  * Frida instrumentation for the native chord engine
  * -------------------------------------------------
- * Semua simbol berasal dari `rabin2 -E libChordTracker.so` dan sudah
+ * Semua simbol berasal dari `rabin2 -E` pada pustaka native target dan sudah
  * diverifikasi lewat disassembly (lihat ANALYSIS-native.md).
  *
  * Pakai (ganti $PKG dengan package APK target):
@@ -13,7 +13,7 @@
  *   console (JSON per baris) + file JSONL di CFG.outFile
  *   adb pull /sdcard/Download/ct-hooks.jsonl
  *
- * Skrip menunggu libChordTracker.so termuat sebelum memasang hook.
+ * Skrip menunggu pustaka native target termuat sebelum memasang hook.
  * Simbol yang gagal dipasang dilaporkan di awal; skrip tetap jalan.
  */
 

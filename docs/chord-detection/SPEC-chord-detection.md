@@ -2,7 +2,7 @@
 
 **Versi:** 1.0
 **Status:** spesifikasi untuk implementasi (bukan dokumentasi produk)
-**Asal:** rekonstruksi arsitektur dari Chord Tracker 2.3.9.0 (analisis statis)
+**Asal:** rekonstruksi arsitektur dari aplikasi acuan 2.3.9.0 (analisis statis)
 **Pembaca utama:** AI coding agent / engineer yang akan mengimplementasikan
 
 ---
@@ -21,7 +21,7 @@ Aturan untuk implementasi: **[V]** wajib diikuti jika ingin kompatibel. **[R]** 
 default yang boleh diubah. **[I]** harus diperlakukan sebagai hipotesis dan diuji.
 
 > **Catatan hukum.** Dokumen ini mendeskripsikan **arsitektur dan algoritma**, bukan
-> menyalin aset. Bobot model (`.npz`) milik Yamaha tidak boleh didistribusikan ulang.
+> menyalin aset. Bobot model (`.npz`) milik pihak ketiga tidak boleh didistribusikan ulang.
 > Implementasi harus memakai model hasil latihan sendiri atau model terbuka, atau
 > jalur tanpa model (Bagian 6A).
 
@@ -38,7 +38,7 @@ default yang boleh diubah. **[I]** harus diperlakukan sebagai hipotesis dan diuj
 
 ### Non-tujuan
 
-- Meniru keluaran Yamaha persis (mustahil tanpa bobot aslinya).
+- Meniru keluaran aplikasi acuan persis (mustahil tanpa bobot aslinya).
 - Deteksi real-time streaming (desain ini batch; lihat Bagian 8 untuk catatan).
 - Notasi balok / score editing.
 - UI/UX.
@@ -390,7 +390,7 @@ stabil terhadap dua kali analisis.
 
 ### 6A. Tanpa model besar (disarankan untuk mulai)
 
-Tidak butuh dataset berlabel maupun bobot Yamaha.
+Tidak butuh dataset berlabel maupun bobot pihak ketiga.
 
 1. S0–S4 seperti di atas, tetapi fitur = HPCP 12 (+ bass chroma).
 2. **Emission** = pencocokan template: untuk tiap `(root, type)` hitung korelasi
@@ -609,7 +609,7 @@ kebenaran** untuk bentuk output; bila bertentangan dengan Bagian 2.2, skema mena
 ## 14. Yang **tidak** boleh dilakukan
 
 1. Menyalin kode, tabel, atau bobot dari APK apa pun ke dalam repo ini.
-2. Mengklaim hasil sebagai "Chord Tracker" atau merek Yamaha.
+2. Mengklaim hasil sebagai aplikasi acuan atau merek pihak ketiga.
 3. Menghardcode 385 blok kode `q` sebagai taksonomi tanpa verifikasi.
 4. Memakai `code = 12q + root` sebagai model data internal (lihat 2.3).
 5. Mengabaikan `N.C.` (127) — audio senyap harus menghasilkan `N.C.`.

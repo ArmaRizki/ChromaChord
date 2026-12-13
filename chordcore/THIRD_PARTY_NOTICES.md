@@ -1,7 +1,7 @@
 # Third-party notices
 
-This workspace replaces the proprietary Yamaha chord engine. It ships no
-Yamaha code, model weights, string resources or branding.
+This workspace replaces a proprietary chord engine. It ships no code, model
+weights, string resources or branding from that engine.
 
 ## Model and DSP assets
 
@@ -33,5 +33,5 @@ to the engine — so this does not affect the mobile binary.
 
 - **soxr** (LGPL): replaced by an own Kaiser half-band decimator and a
   Kaiser-windowed polyphase resampler in `ct-cqt`.
-- **Yamaha `libChordTracker.so` and `dnn_models/*.npz`**: not referenced,
+- **The original app's native library and `dnn_models/*.npz`**: not referenced,
   linked or copied by anything in this workspace.

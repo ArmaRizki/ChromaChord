@@ -1,8 +1,8 @@
 //! Map the LV-Chordia dictionary onto the chord types the app displays.
 //!
 //! The model speaks a 25-quality vocabulary (`C:maj7`, `A:min/b3`, `F:sus4(b7)`)
-//! while the app's chord chart uses the 34 types the original Chord Tracker
-//! showed. The two vocabularies overlap but are not equal:
+//! while the app's chord chart uses the 34 types the original app showed.
+//! The two vocabularies overlap but are not equal:
 //!
 //! * `sus2` exists in the dictionary but not in the app, which calls it `1+2+5`.
 //! * The app has `Maj6`, `6/9`, `min6`, `7b5`, `7b9`, `7#9`, `1+5`, … that the

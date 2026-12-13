@@ -83,5 +83,5 @@ Versi 1.1.0
 | Kebijakan privasi | URL hasil hosting `privacy-policy.md` |
 | Bahasa utama | Indonesia (id-ID) |
 
-Jangan menyalin nama atau merek Yamaha ke kolom mana pun: aplikasi ini tidak
-memuat aset, model, maupun teks dari produk itu.
+Jangan menyalin nama atau merek pihak ketiga ke kolom mana pun: aplikasi ini
+tidak memuat aset, model, maupun teks dari produk lain.
