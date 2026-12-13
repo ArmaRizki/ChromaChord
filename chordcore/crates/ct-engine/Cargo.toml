@@ -10,7 +10,6 @@ ct-cqt = { path = "../ct-cqt" }
 ct-decode = { path = "../ct-decode" }
 ct-guitar = { path = "../ct-guitar" }
 ct-model = { path = "../ct-model" }
-ct-rhythm = { path = "../ct-rhythm" }
 ct-taxonomy = { path = "../ct-taxonomy" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

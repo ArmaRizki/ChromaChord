@@ -47,7 +47,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -73,11 +72,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import id.chromachord.R
 import id.chromachord.analysis.AudioBudget
-import id.chromachord.analysis.BarChordView
 import id.chromachord.analysis.Engine
 import id.chromachord.analysis.Report
 import id.chromachord.analysis.Segment
-import id.chromachord.analysis.barChords
 import id.chromachord.analysis.deviceTotalRamBytes
 import id.chromachord.audio.AudioTooLongException
 import id.chromachord.audio.PcmDecoder
@@ -88,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.math.pow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -124,6 +122,7 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     var playing by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf(false) }
     var playbackError by remember { mutableStateOf<String?>(null) }
+    var pitchUnsupported by remember { mutableStateOf(false) }
 
     val player = remember { MediaPlayer() }
     DisposableEffect(Unit) {
@@ -289,6 +288,26 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             }
     }
 
+    // Transpose moves the recording too, so the chart and the audio stay in the
+    // same key. The capo does not: the player's own capo already transposes.
+    //
+    // `PlaybackParams.pitch` is a resampling-free time-stretch, so the tempo is
+    // unchanged. It is not available on every device and not for every codec;
+    // when it is refused the chart still transposes and the player says so,
+    // rather than failing silently.
+    LaunchedEffect(prepared, transpose) {
+        if (!prepared) return@LaunchedEffect
+        val applied = runCatching {
+            val params = player.playbackParams
+            params.pitch = 2.0.pow(transpose / 12.0).toFloat()
+            player.playbackParams = params
+            // Some devices stop the player when the params change; restart it
+            // if it was running so the control does not look broken.
+            if (playing) player.start()
+        }
+        pitchUnsupported = applied.isFailure
+    }
+
     LaunchedEffect(playing, prepared) {
         if (!prepared) return@LaunchedEffect
         while (playing) {
@@ -297,13 +316,8 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
         }
     }
 
-    val barViews by remember {
-        derivedStateOf { report?.barChords() ?: emptyList() }
-    }
-    val barIndex = report?.barAt(positionSec.toDouble())?.index ?: 0
-    val currentChords: List<BarChordView> = barViews.getOrNull(barIndex).orEmpty()
-    val currentSegment: Segment? =
-        currentChords.maxByOrNull { it.share }?.segment ?: report?.segments?.firstOrNull()
+    val segmentIndex = report?.segmentIndexAt(positionSec.toDouble()) ?: -1
+    val currentSegment: Segment? = report?.segments?.getOrNull(segmentIndex)
 
     val togglePlayback = {
         if (prepared) {
@@ -338,10 +352,9 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                         report?.let {
                             Text(
                                 stringResource(
-                                    R.string.subtitle_meter_tempo_bars,
-                                    it.meter,
-                                    it.tempoBpm,
-                                    it.bars.size,
+                                    R.string.subtitle_chords_duration,
+                                    it.segments.count { segment -> segment.displayName != "N.C." },
+                                    formatTime(it.durationSec),
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -374,6 +387,7 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                     position = positionSec,
                     duration = durationSec,
                     error = playbackError,
+                    pitchUnsupported = pitchUnsupported && transpose != 0,
                     onToggle = togglePlayback,
                     onSeek = { seekTo(it.toDouble()) },
                 )
@@ -398,22 +412,20 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                     val loaded = report!!
                     CurrentChordCard(
                         segment = currentSegment,
+                        index = segmentIndex,
                         report = loaded,
                         capo = capo,
-                        barIndex = barIndex,
                     )
                     ChordChart(
                         report = loaded,
-                        barViews = barViews,
-                        currentBar = barIndex,
+                        currentIndex = segmentIndex,
                         playing = playing,
                         onSeek = seekTo,
                     )
                     HorizontalDivider()
-                    BarList(
+                    ChordList(
                         report = loaded,
-                        barViews = barViews,
-                        currentBar = barIndex,
+                        currentIndex = segmentIndex,
                         playing = playing,
                         onSeek = seekTo,
                         modifier = Modifier.weight(1f),
@@ -449,9 +461,9 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
 @Composable
 private fun CurrentChordCard(
     segment: Segment?,
+    index: Int,
     report: Report,
     capo: Int,
-    barIndex: Int,
 ) {
     Card(
         modifier = Modifier
@@ -475,7 +487,17 @@ private fun CurrentChordCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    stringResource(R.string.bar_of_total, barIndex + 1, report.bars.size),
+                    if (segment == null) {
+                        stringResource(R.string.placeholder_dash)
+                    } else {
+                        stringResource(
+                            R.string.chord_of_total,
+                            index + 1,
+                            report.segments.size,
+                            formatTime(segment.startSec),
+                            formatTime(segment.endSec),
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -496,17 +518,27 @@ private fun CurrentChordCard(
     }
 }
 
+/** How wide one second of audio is in the chart, in dp. */
+private const val SECONDS_TO_DP = 24f
+
+/** Short chords still need room for a name and a duration. */
+private val MIN_CHORD_WIDTH = 56.dp
+
+/** A held chord should not push everything else off the screen. */
+private val MAX_CHORD_WIDTH = 220.dp
+
 @Composable
 private fun ChordChart(
     report: Report,
-    barViews: List<List<BarChordView>>,
-    currentBar: Int,
+    currentIndex: Int,
     playing: Boolean,
     onSeek: (Double) -> Unit,
 ) {
     val listState = rememberLazyListState()
-    LaunchedEffect(currentBar, playing) {
-        if (playing) listState.animateScrollToItem(currentBar.coerceAtLeast(0))
+    LaunchedEffect(currentIndex, playing) {
+        if (playing && currentIndex >= 0) {
+            listState.animateScrollToItem(currentIndex)
+        }
     }
 
     LazyRow(
@@ -514,11 +546,14 @@ private fun ChordChart(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        itemsIndexed(barViews) { index, chords ->
-            val isCurrent = index == currentBar
+        itemsIndexed(report.segments) { index, segment ->
+            val isCurrent = index == currentIndex
+            val width = (segment.durationSec.toFloat() * SECONDS_TO_DP).dp
+                .coerceIn(MIN_CHORD_WIDTH, MAX_CHORD_WIDTH)
             Column(
                 Modifier
-                    .width(64.dp)
+                    .width(width)
+                    .height(64.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(
                         if (isCurrent) {
@@ -527,44 +562,40 @@ private fun ChordChart(
                             MaterialTheme.colorScheme.surfaceContainer
                         },
                     )
-                    .clickable { onSeek(report.bars[index].startSec) }
+                    .clickable { onSeek(segment.startSec) }
                     .padding(horizontal = 4.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    "${index + 1}",
+                    segment.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(R.string.chord_duration, formatSeconds(segment.durationSec)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
-                if (chords.isEmpty()) {
-                    Text(stringResource(R.string.placeholder_dash), style = MaterialTheme.typography.titleSmall)
-                } else {
-                    for (chord in chords.take(2)) {
-                        Text(
-                            chord.segment.displayName,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
             }
         }
     }
 }
 
 @Composable
-private fun BarList(
+private fun ChordList(
     report: Report,
-    barViews: List<List<BarChordView>>,
-    currentBar: Int,
+    currentIndex: Int,
     playing: Boolean,
     onSeek: (Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    LaunchedEffect(currentBar, playing) {
-        if (playing) listState.animateScrollToItem(currentBar.coerceAtLeast(0))
+    LaunchedEffect(currentIndex, playing) {
+        if (playing && currentIndex >= 0) listState.animateScrollToItem(currentIndex)
     }
 
     LazyColumn(
@@ -573,8 +604,8 @@ private fun BarList(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        itemsIndexed(barViews) { index, chords ->
-            val isCurrent = index == currentBar
+        itemsIndexed(report.segments) { index, segment ->
+            val isCurrent = index == currentIndex
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -582,7 +613,7 @@ private fun BarList(
                     .background(
                         if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                     )
-                    .clickable { onSeek(report.bars[index].startSec) }
+                    .clickable { onSeek(segment.startSec) }
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -593,32 +624,30 @@ private fun BarList(
                     modifier = Modifier.width(30.dp),
                 )
                 Text(
-                    formatTime(report.bars[index].startSec),
+                    formatTime(segment.startSec),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.width(52.dp),
                 )
-                Column(Modifier.weight(1f)) {
-                    if (chords.isEmpty()) {
-                        Text(
-                            stringResource(R.string.placeholder_dash),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        for (chord in chords) {
-                            Text(
-                                chord.segment.displayName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (chord.share > 0.5f) FontWeight.SemiBold else FontWeight.Normal,
-                            )
-                        }
-                    }
-                }
+                Text(
+                    segment.displayName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(R.string.chord_duration, formatSeconds(segment.durationSec)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
 }
+
+/** A chord's length, short enough to sit under its name: `1,8 dtk`. */
 
 @Composable
 private fun PlayerBar(
@@ -627,53 +656,64 @@ private fun PlayerBar(
     position: Float,
     duration: Float,
     error: String?,
+    pitchUnsupported: Boolean,
     onToggle: () -> Unit,
     onSeek: (Float) -> Unit,
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
 
     Surface(tonalElevation = 3.dp) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FilledIconButton(
-                onClick = onToggle,
-                enabled = prepared,
-                modifier = Modifier.size(44.dp),
+        Column {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (playing) PauseGlyph() else Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.cd_play))
-            }
-            if (error != null) {
-                Text(
-                    stringResource(R.string.error_playback, error),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-            } else {
-                Text(
-                    formatTime((dragging ?: position).toDouble()),
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-                Slider(
-                    value = (dragging ?: position).coerceIn(0f, duration.coerceAtLeast(1f)),
-                    onValueChange = { dragging = it },
-                    onValueChangeFinished = {
-                        dragging?.let(onSeek)
-                        dragging = null
-                    },
-                    valueRange = 0f..duration.coerceAtLeast(1f),
-                    modifier = Modifier.weight(1f),
+                FilledIconButton(
+                    onClick = onToggle,
                     enabled = prepared,
-                )
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    if (playing) PauseGlyph() else Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.cd_play))
+                }
+                if (error != null) {
+                    Text(
+                        stringResource(R.string.error_playback, error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                } else {
+                    Text(
+                        formatTime((dragging ?: position).toDouble()),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                    Slider(
+                        value = (dragging ?: position).coerceIn(0f, duration.coerceAtLeast(1f)),
+                        onValueChange = { dragging = it },
+                        onValueChangeFinished = {
+                            dragging?.let(onSeek)
+                            dragging = null
+                        },
+                        valueRange = 0f..duration.coerceAtLeast(1f),
+                        modifier = Modifier.weight(1f),
+                        enabled = prepared,
+                    )
+                    Text(
+                        formatTime(duration.toDouble()),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+            if (pitchUnsupported) {
                 Text(
-                    formatTime(duration.toDouble()),
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(start = 8.dp),
+                    stringResource(R.string.pitch_unsupported),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                 )
             }
         }

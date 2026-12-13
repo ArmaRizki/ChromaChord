@@ -8,7 +8,7 @@
 //! current chord is free, switching to *any* other chord costs a flat 30 in log
 //! space. That is why chord changes cluster on strong beats without any beat
 //! information being present — but it also means this stage has no opinion about
-//! bars or meter. Those belong to the rhythm layer.
+//! bars or meter, and neither does the rest of the pipeline any more.
 //!
 //! Structure of the dictionary, recovered from `chords.json`:
 //!

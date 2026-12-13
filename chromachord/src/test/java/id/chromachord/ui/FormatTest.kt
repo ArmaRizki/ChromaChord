@@ -51,4 +51,28 @@ class FormatTest {
         // longer than it is.
         assertEquals("0:59", formatTime(59.99))
     }
+
+    @Test
+    fun `a chord length keeps a decimal under ten seconds`() {
+        assertEquals("0,8", formatSeconds(0.8))
+        assertEquals("1,0", formatSeconds(1.0))
+        assertEquals("9,9", formatSeconds(9.94))
+        // The comma is house style, so a locale that would use a dot does not
+        // change it.
+        Locale.setDefault(Locale.GERMANY)
+        assertEquals("2,5", formatSeconds(2.5))
+    }
+
+    @Test
+    fun `a chord length above ten seconds is whole`() {
+        assertEquals("12", formatSeconds(11.6))
+        assertEquals("120", formatSeconds(120.0))
+    }
+
+    @Test
+    fun `a chord with no length reads as zero`() {
+        assertEquals("0", formatSeconds(0.0))
+        assertEquals("0", formatSeconds(-1.0))
+        assertEquals("0", formatSeconds(Double.NaN))
+    }
 }

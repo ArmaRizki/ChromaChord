@@ -8,13 +8,13 @@
 
   Strings that embed a value take positional arguments (%1$s, %1$d, %2$.0f) so a
   translator can move the value anywhere in the sentence without the call site
-  changing. Chord names, bar numbers and the `—` placeholder are data, not UI
+  changing. Chord names, timestamps and the `—` placeholder are data, not UI
   text, and stay in code.
 
-  PluralsCandidate is suppressed on the four strings lint flags: Indonesian has
-  no plural inflection on a counted noun ("1 birama", "3 birama"), so a plurals
+  PluralsCandidate is suppressed on the counted strings lint flags: Indonesian
+  has no plural inflection on a counted noun ("1 akor", "3 akor"), so a plurals
   resource would hold one identical form. If a language that does inflect is
-  added, convert those four to <plurals> at that point.
+  added, convert those to <plurals> at that point.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
 
@@ -50,10 +50,12 @@
     <string name="cd_delete_song">Hapus %1$s</string>
 
     <!-- Song screen -->
-    <string name="subtitle_meter_tempo_bars" tools:ignore="PluralsCandidate">%1$s · %2$.0f BPM · %3$d birama</string>
-    <string name="bar_of_total" tools:ignore="PluralsCandidate">Birama %1$d dari %2$d</string>
+    <string name="subtitle_chords_duration" tools:ignore="PluralsCandidate">%1$d akor · %2$s</string>
+    <string name="chord_of_total" tools:ignore="PluralsCandidate">Akor %1$d dari %2$d · %3$s–%4$s</string>
+    <string name="chord_duration" tools:ignore="PluralsCandidate">%1$s dtk</string>
     <string name="nearest_estimate">Perkiraan terdekat dari %1$s</string>
     <string name="error_playback">Audio tidak bisa diputar: %1$s</string>
+    <string name="pitch_unsupported">Nada audio tidak bisa diubah di perangkat ini. Nama akor tetap mengikuti transpose.</string>
 
     <!-- Analysis -->
     <string name="analyzing_title">Menganalisis audio…</string>
@@ -72,8 +74,10 @@
     <string name="label_transpose">Transpose</string>
     <string name="transpose_original">Nada asli</string>
     <string name="transpose_semitones" tools:ignore="PluralsCandidate">%1$d semitone</string>
+    <string name="transpose_hint">Nada audio dan nama akor ikut berubah.</string>
     <string name="label_capo">Capo</string>
     <string name="capo_none">Tanpa</string>
+    <string name="capo_hint">Nama akor turun sebanyak capo; audio tidak berubah. Bentuk jari digambar untuk nada yang tertulis.</string>
     <string name="simplify_title">Akor sederhana</string>
     <string name="simplify_subtitle">Semua akor jadi mayor atau minor</string>
     <string name="onbass_title">Bass slash</string>

@@ -171,7 +171,7 @@ pub extern "system" fn Java_id_chromachord_native_NativeBridge_arrange<'local>(
             .map_err(|error| format!("cannot read the cached report: {error}"))?;
 
         let arrangement = Arrangement {
-            transpose: transpose.clamp(-7, 0) as i8,
+            transpose: transpose.clamp(-6, 6) as i8,
             capo: capo.clamp(0, 7) as u8,
             simplify: simplify != 0,
             on_bass: on_bass != 0,

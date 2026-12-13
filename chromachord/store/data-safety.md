@@ -78,7 +78,7 @@ sosial.
 ### Target audience
 
 **13 tahun ke atas.** Aplikasi tidak dirancang untuk anak-anak: antarmuka
-berbahasa Indonesia dengan istilah musik (transpose, capo, birama), dan tidak ada
+berbahasa Indonesia dengan istilah musik (transpose, capo, akor), dan tidak ada
 konten yang khusus menarik minat anak.
 
 Konsekuensinya, bagian **"Designed for Families"** tidak dicentang, dan komitmen

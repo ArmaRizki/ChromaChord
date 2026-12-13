@@ -66,7 +66,6 @@ version = "0.1.0"
 dependencies = [
  "ct-engine",
  "ct-guitar",
- "ct-rhythm",
  "ct-taxonomy",
  "serde",
  "serde_json",
@@ -116,7 +115,6 @@ dependencies = [
  "ct-decode",
  "ct-guitar",
  "ct-model",
- "ct-rhythm",
  "ct-taxonomy",
  "serde",
  "serde_json",
@@ -148,14 +146,6 @@ dependencies = [
  "ct-cqt",
  "ct-decode",
  "ort",
-]
-
-[[package]]
-name = "ct-rhythm"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
 ]
 
 [[package]]

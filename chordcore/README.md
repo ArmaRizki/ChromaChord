@@ -19,9 +19,13 @@ audio file ──decode──> mono PCM ──resample──> 22 050 Hz mono
                         LV-Chordia ONNX ────────> 6 probability heads
                                                 ▼
                         Viterbi decode ─────────> timed chord segments
-                                                ▼
-                        rhythm ─────────────────> meter, tempo, bar grid
 ```
+
+The chart is exactly that segment list. There is no beat or bar stage: each
+segment is one chord with its own start and end, and the app draws one block per
+segment. An earlier version inferred a meter, a tempo and a bar grid from the
+chord change times; that guess could only ever be wrong, and it was removed in
+1.1.0 (`ct-rhythm` lives on in commit `75bbabc` if it is ever wanted back).
 
 ## Crates
 
@@ -30,13 +34,28 @@ audio file ──decode──> mono PCM ──resample──> 22 050 Hz mono
 | `ct-cqt` | FFT, windows, plan tables, 2:1 decimator, rational resampler, tuning estimator, hybrid CQT |
 | `ct-decode` | `chords.json` dictionary and the restricted Viterbi decoder |
 | `ct-model` | ONNX Runtime session around `lv_chordia.onnx`, with contract checks |
-| `ct-rhythm` | Meter, tempo and bar grid inferred from chord change times |
 | `ct-taxonomy` | Maps the model's 25-quality labels onto the app's 34 chord types |
 | `ct-guitar` | Guitar voicing search: playable fingerings for any chord, at any capo |
 | `ct-arrange` | Transpose, capo, simplify and slash-bass switches on a finished report |
 | `ct-engine` | The whole pipeline behind `Engine::analyze_pcm`, plus the JSON report |
 | `ct-audio` | File decoding (Symphonia), downmix, silence gate — desktop only |
 | `ct-cli` | `ct-cli analyze <file>` driver and the test-song generator |
+
+## Transpose and capo
+
+The chart shows
+
+```text
+displayed = original root + transpose - capo
+```
+
+**Transpose** (`-6..=6`) moves the song up or down, and the app shifts the audio
+pitch by the same amount, so the chart and the recording stay in one key.
+**Capo** (`0..=7`) moves the names the other way, towards the shapes the player
+fingers: at capo 3 a song that sounds C is written A. The audio does not move for
+the capo, because the player's own capo already transposes. The guitar shape is
+drawn for the displayed name at that capo, so shape plus capo always sounds the
+original root plus transpose.
 
 ## Running
 
@@ -46,9 +65,6 @@ cargo test --release --workspace
 # 5-minute synthetic progression, then analyse it
 cargo run --release -p ct-cli --example synth -- fixtures/song-300s.wav 300
 cargo run --release -p ct-cli -- analyze fixtures/song-300s.wav -o fixtures/song-300s.json
-
-# 3/4 fixture: one chord per 1.5 s bar at 120 BPM
-cargo run --release -p ct-cli --example synth -- fixtures/song-3-4.wav 30 1.5
 
 # Display arrangement: transpose down a whole tone, capo 3, easy chords
 cargo run --release -p ct-cli -- analyze fixtures/song-300s.wav \
@@ -237,39 +253,25 @@ Two levers were considered and rejected:
 What is left is structural: 12 920 frames through five sequential LSTM layers is
 about 90 % of the time, and no session option changes that.
 
-## Rhythm (M1 gate)
+## Why there is no beat grid
 
-`ct-rhythm` turns the change times into a bar grid. It does not look at the
-audio: the decoder's only rhythmic signal is *when* a chord starts.
+Until 1.1.0 the engine inferred a meter (4/4 or 3/4), a tempo and a bar grid
+from the chord change times, and the app drew one box per bar. That was a guess
+built on top of a guess: the decoder knows *when* a chord starts, never which
+beat that is. Chord changes alone cannot separate 4/4 at 160 BPM from 3/4 at
+120 BPM — both change every 1.5 s — so the tempo prior decided, and thin
+evidence defaulted to 4/4 at 120 BPM. A chart that confidently prints the wrong
+meter is worse than one that prints no meter at all.
 
-1. Search every beat period in 300..1200 ms, and both meters, on a 4 ms grid.
-2. Score each hypothesis as
-   `strong × tempo_prior × chord_prior × meter_bonus`:
-   - `strong`: circular concentration of the changes at the bar period, with
-     the half-bar at 0.9 weight in 4/4 (a change on beat 3 is common, one on
-     beat 1 of 3/4 is not);
-   - `tempo_prior`: log-normal around 110 BPM, σ 0.30;
-   - `chord_prior`: chords start on bar lines or half-bars, so a length that
-     is a whole number of bars is favoured over e.g. 1.5 bars;
-   - `meter_bonus`: ×1.12 for 4/4, the documented default.
-3. Refit the period by least squares on the change times. The 1 ms search
-   grid alone would drift half a second over five minutes; the regression
-   removes that bias. It is clamped to ±5 % of the searched period.
-4. Anchor the phase on the first change when it sits within 20 % of a bar.
-5. Notate: a change within 20 % of a beat of a beat line is moved onto it, so
-   a 30 ms decoder jitter does not split a bar into two chords.
-6. Bars tile `0..duration`; a remainder under a quarter bar is absorbed by the
-   last bar instead of becoming a sliver.
+The chart is now the segment list itself: one block per chord, each with its own
+duration in seconds. On the 300 s fixture the segments are contiguous and every
+one is 2.000 s, so dropping the grid lost nothing. `ct-rhythm` remains at commit
+`75bbabc` if beat tracking is ever attempted properly, from the audio.
 
-Measured on the fixtures (tempo gate is ±2 %):
-
-| Fixture | Meter | Tempo | Error | Bars | Fit (beat / bar) |
-| --- | --- | --- | --- | --- | --- |
-| `song-300s.wav` (2 s chords) | 4/4 | 120.001 | 0.0007 % | 150 | 0.96 / 1.00 |
-| `song-halfbar.wav` (1 s chords) | 4/4 | 120.065 | 0.05 % | 15 | 0.93 / 1.00 |
-| `song-3-4.wav` (1.5 s chords) | 3/4 | 120.079 | 0.07 % | 20 | 1.00 / 1.00 |
-
-The rhythm stage costs about 4 ms on a five-minute song.
+One consequence worth knowing: the decoder puts a change wherever the audio says,
+so a change can land at 1.045 s. Times are now exactly the frame boundaries
+(`frame × 0.02322 s`) and nothing moves them, which is what makes the printed
+duration honest about the analysis resolution.
 
 ## Chord types (M2)
 
@@ -294,10 +296,10 @@ the first minimum wins. That is the whole rule: `13` is two tones from `7/13`,
 `typeSource` in the JSON says which case applied (`exact`, `nearest`,
 `no-chord`), so a chord chart can be audited against the raw label.
 
-The output is the schema-v2 report from `Analysis::report()`: `version`,
-`audio`, `rhythm` (meter, tempo, bars), `segments` (`startSec`, `endSec`,
-`root`, `type`, `bass`, `rawLabel`, `typeSource`), `diagrams` and optional
-`diagnostics`. `ct-engine/tests/schema.rs` validates a real report against
+The output is the schema-v3 report from `Analysis::report()`: `version`,
+`audio`, `segments` (`startSec`, `endSec`, `root`, `type`, `bass`, `rawLabel`,
+`typeSource`), `diagrams` and optional `diagnostics`. `ct-engine/tests/schema.rs`
+validates a real report against
 `docs/chord-detection/schemas/analysis-result.schema.json`.
 
 ## Guitar diagrams and arrangement (M3)
@@ -326,8 +328,10 @@ searched on standard tuning (E A D G B E, frets 0..15):
 - ranked by a playability cost: inner mute ≫ mute > fingers > position > span,
   with open strings as a bonus.
 
-Frets in a `voicing` are **relative to the capo**. A capo 3 C major is drawn as
-the A shape at the nut, and the caller adds the capo when it labels the neck.
+Frets in a `voicing` are **relative to the capo**: 0 is the capo fret. A song
+that sounds C is written A at capo 3 and drawn as the A shape at the nut, so
+adding the capo makes the shape sound C again. `pitches(capo)` therefore returns
+`root + capo`, which is the sounding chord.
 
 Checked against the shapes players know: C `x32010`, G `320003`, Am `x02210`,
 D `xx0232`, E `022100`, F barre `133211`, B7 `x21202`, and C/E `x32210`. Every
@@ -341,10 +345,15 @@ with three shapes each. A four-chord song carries four diagrams, not 150.
 
 | Control | Range | Effect |
 | --- | --- | --- |
-| Transpose | −7..0 | `root' = (root + t) mod 12`; the type does not change |
-| Capo | 0..7 | Chord names unchanged; only the fingering is redrawn |
+| Transpose | −6..6 | `root' = (root + t) mod 12`; the app also shifts the audio pitch by `t` semitones |
+| Capo | 0..7 | `root' = (root − c) mod 12`; the audio does not move, the fingering is redrawn for the new name |
 | Simplify | on/off | Every type collapses to `Maj` or `min` |
 | On-bass | on/off | Keeps or drops slash basses |
+
+So the chart shows `original + transpose − capo`, and the shape drawn for that
+name at capo `c` sounds `original + transpose`. Verified against the Yamaha
+manual (transpose −6…+6, key changes) and against the worked example every
+capo tutorial uses: a song in Dm with capo 5 is written Am, and Dm still sounds.
 
 Transpose 0 must be a no-op, and it is checked two ways: `ct-arrange` compares
 the serialised report against the original, and the CLI gate hashes the JSON of
@@ -434,24 +443,12 @@ expected to be faster; that measurement is still outstanding.
   17 distinct `(quality, 7th, 9th, 11th, 13th)` shapes, not 16.
 - **Tuning bins are 1/36 of an octave**, i.e. a third of a semitone, so a
   histogram value of 0.03 is about 1.7 cents.
-- **The rhythm layer is a heuristic, not beat tracking.** There is no onset
-  envelope or DP beat tracker, because the decoder discards everything except
-  chord boundaries. Chord changes alone cannot separate 4/4 at 160 BPM from
-  3/4 at 120 BPM — both change every 1.5 s — so the tempo prior decides, and
-  thin evidence defaults to 4/4 at 120 BPM.
-- **One snapping rule, two consumers.** The decoder's change times carry 20..80
-  ms of jitter. `ct-rhythm::snap_time` pulls a change onto the nearest beat line
-  when it is within 0.2 beat, and both the bar builder and the engine's
-  `notate_segments` call it. Without that, `segments` would keep the raw times
-  while `bars` held the snapped ones, and the app — which intersects the two to
-  draw the chart — would show a two-millisecond fragment of the next chord at
-  the end of every bar. That is what a bar with two chords looked like with
-  four.
-- **Bar lines are `grid_start + (slot * beats) * beat_seconds`, not
-  `slot * bar_seconds`.** With `beat = bar / 4` the two products differ in the
-  last bit, which is enough for `bar.end` to fall one ulp short of the change
-  that starts on it, and for a zero-length chord to appear in the next bar.
-  Computing both from the same expression makes the joins bit-identical.
+- **Chord change times are the decoder's, unmodified.** The decoder's times
+  carry 20..80 ms of jitter, and an earlier version snapped them onto an
+  inferred beat grid. Without the grid there is nothing to snap to, and that is
+  the point: the time printed next to a chord is `frame × frame_seconds`, so it
+  says exactly what the analysis resolved and no more. A change at 1.045 s stays
+  at 1.045 s.
 
 ## Licensing
 

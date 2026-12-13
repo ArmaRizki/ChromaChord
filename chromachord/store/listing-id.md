@@ -14,25 +14,26 @@ ChromaChord – Akor Lagu
 ## Deskripsi singkat (maks. 80)
 
 ```
-Ubah audio jadi bagan akor per birama. Semua diproses di ponsel.
+Ubah audio jadi bagan akor, satu akor satu blok. Semua diproses di ponsel.
 ```
 
-64 karakter.
+74 karakter.
 
 ## Deskripsi lengkap (maks. 4000)
 
 ```
-ChromaChord membaca berkas audio dan menampilkan akor yang dimainkan, birama demi birama. Semua dikerjakan di ponsel Anda: tidak ada unggahan, tidak ada akun, dan aplikasi ini tidak meminta izin internet.
+ChromaChord membaca berkas audio dan menampilkan akor yang dimainkan, satu akor satu blok, lengkap dengan durasinya. Semua dikerjakan di ponsel Anda: tidak ada unggahan, tidak ada akun, dan aplikasi ini tidak meminta izin internet.
 
-BAGAN AKOR PER BIRAMA
-• Akor tampil sebagai bagan yang bisa digulir, satu kotak per birama, lengkap dengan daftar akor dan waktunya.
-• Birama 4/4 dan 3/4, dengan perkiraan tempo dalam BPM.
-• Ketuk birama mana pun untuk melompat ke bagian itu.
+BAGAN AKOR PER AKOR
+• Akor tampil sebagai bagan yang bisa digulir, satu kotak per akor, dengan nama akor dan berapa detik akor itu berbunyi.
+• Ketuk akor mana pun untuk melompat ke bagian itu.
+• Daftar akor di bawahnya menunjukkan waktu mulai dan durasi tiap akor.
 • Diagram gitar untuk setiap akor, dicari saat itu juga, bukan dari tabel tetap.
 
 SESUAIKAN DENGAN CARA ANDA BERMAIN
-• Transpose turun sampai 7 semitone; "nada asli" tetap jadi patokan.
-• Capo 0–7, dan pilihan menampilkan bass slash seperti C/E.
+• Transpose naik atau turun sampai 6 semitone. Nada audio ikut bergeser, jadi bagan dan rekaman tetap di kunci yang sama.
+• Capo 0–7: nama akor ikut turun seperti di bagan akor kertas, sementara bentuk jari digambar untuk nada yang tertulis.
+• Pilihan menampilkan bass slash seperti C/E.
 • Mode akor sederhana: semua akor disederhanakan jadi mayor atau minor.
 
 CARA PAKAI
@@ -47,7 +48,7 @@ PRIVASI
 
 YANG PERLU DIKETAHUI
 • Hasil analisis adalah perkiraan. Rekaman dengan banyak instrumen, distorsi, atau vokal yang ramai bisa menghasilkan akor yang keliru.
-• Hanya birama 4/4 dan 3/4 yang didukung.
+• Aplikasi ini tidak mendeteksi birama, tempo, atau ketukan; yang ditampilkan hanya akor dan durasinya.
 • Panjang berkas dibatasi memori perangkat: sekitar 3,5 menit di ponsel 2 GB, 7 menit di 4 GB, 10,5 menit di 6 GB, dan 14 menit di 8 GB.
 • Butuh Android 11 ke atas. Model berjalan di perangkat, jadi ponsel kelas bawah terasa lebih lambat.
 • Belum ada deteksi kunci lagu maupun struktur lagu (intro, reff).
@@ -60,11 +61,11 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
-Rilis pertama.
-• Bagan akor per birama dari berkas audio, 4/4 dan 3/4
-• Transpose, capo, akor sederhana, bass slash
-• Diagram gitar dan pemutaran dengan playhead
-• Semua diproses di perangkat, tanpa izin internet
+Versi 1.1.0
+• Bagan akor kini satu blok per akor, dengan durasi tiap akor
+• Transpose bisa naik maupun turun, dan nada audio ikut bergeser
+• Capo ikut mengubah nama akor, seperti bagan akor kertas
+• Deteksi birama dan tempo dihapus karena hanya menebak
 ```
 
 ## Isian lain di Play Console

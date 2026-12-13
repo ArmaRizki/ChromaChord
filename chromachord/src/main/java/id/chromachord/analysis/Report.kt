@@ -7,11 +7,11 @@ import org.json.JSONObject
 val ROOT_NAMES = arrayOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
 /**
- * How far before a bar line a position still counts as that bar, in seconds.
- * Seeks are quantised to whole milliseconds, so a bar line off the millisecond
- * grid can be missed by a fraction of one.
+ * How far before a segment boundary a position still counts as that segment,
+ * in seconds. Seeks are quantised to whole milliseconds, so a boundary off the
+ * millisecond grid can be missed by a fraction of one.
  */
-private const val BAR_TOLERANCE = 0.002
+private const val SEEK_TOLERANCE = 0.002
 
 /** One chord over a time range, already transposed and simplified. */
 data class Segment(
@@ -30,13 +30,10 @@ data class Segment(
             val base = ROOT_NAMES[root] + typeSuffix(type)
             return if (bass != null && bass != root) "$base/${ROOT_NAMES[bass]}" else base
         }
-}
 
-data class Bar(
-    val index: Int,
-    val startSec: Double,
-    val endSec: Double,
-)
+    /** How long this chord sounds, in seconds. */
+    val durationSec: Double get() = (endSec - startSec).coerceAtLeast(0.0)
+}
 
 data class Voicing(
     val frets: IntArray,
@@ -58,26 +55,44 @@ data class Diagram(
         segment.root == root && segment.type == type && segment.bass == bass
 }
 
-/** The schema-v2 report, as much of it as the app shows. */
+/** The schema-v3 report, as much of it as the app shows. */
 data class Report(
     val durationSec: Double,
-    val meter: String,
-    val tempoBpm: Double,
-    val barSec: Double,
     val segments: List<Segment>,
-    val bars: List<Bar>,
     val diagrams: List<Diagram>,
 ) {
     /**
-     * The bar that contains [seconds].
+     * The segment that sounds at [seconds].
      *
-     * A seek is quantised to whole milliseconds while a bar line is not, so
-     * seeking to a bar start can land a fraction of a millisecond *before* the
-     * line and report the previous bar. The tolerance absorbs that, and it is
-     * smaller than anything a person can see on the playhead.
+     * A seek is quantised to whole milliseconds while a segment boundary is
+     * not, so seeking to a chord start can land a fraction of a millisecond
+     * *before* the boundary and report the previous chord. The tolerance
+     * absorbs that, and it is smaller than anything a person can see on the
+     * playhead.
      */
-    fun barAt(seconds: Double): Bar? =
-        bars.lastOrNull { it.startSec <= seconds + BAR_TOLERANCE } ?: bars.firstOrNull()
+    fun segmentAt(seconds: Double): Segment? {
+        val index = segmentIndexAt(seconds)
+        return if (index >= 0) segments[index] else null
+    }
+
+    /** The index of the segment that sounds at [seconds], 0-based; -1 if none. */
+    fun segmentIndexAt(seconds: Double): Int {
+        if (segments.isEmpty()) return -1
+        val probe = seconds + SEEK_TOLERANCE
+        var low = 0
+        var high = segments.size - 1
+        var found = -1
+        while (low <= high) {
+            val mid = (low + high) / 2
+            if (segments[mid].startSec <= probe) {
+                found = mid
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        return if (found >= 0) found else 0
+    }
 
     fun diagramFor(segment: Segment): Diagram? =
         diagrams.firstOrNull { it.matches(segment) }
@@ -90,24 +105,16 @@ data class Report(
             .distinct()
             .take(4)
             .joinToString(" · ")
-        val tempo = "%.0f BPM".format(tempoBpm)
-        return listOf(meter, tempo, chords).filter { it.isNotBlank() }.joinToString(" · ")
+        val count = segments.count { it.displayName != "N.C." }
+        return listOf("$count akor", chords).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
     companion object {
         fun parse(json: String): Report {
             val root = JSONObject(json)
             val audio = root.getJSONObject("audio")
-            val rhythm = root.getJSONObject("rhythm")
 
             val segments = root.getJSONArray("segments").map { parseSegment(it) }
-            val bars = rhythm.getJSONArray("bars").map { element ->
-                Bar(
-                    index = element.getInt("index"),
-                    startSec = element.getDouble("startSec"),
-                    endSec = element.getDouble("endSec"),
-                )
-            }
             val diagrams = if (root.has("diagrams")) {
                 root.getJSONArray("diagrams").map { parseDiagram(it) }
             } else {
@@ -116,11 +123,7 @@ data class Report(
 
             return Report(
                 durationSec = audio.optDouble("durationSec", 0.0),
-                meter = rhythm.optString("meter", "4/4"),
-                tempoBpm = rhythm.optDouble("tempoBpm", 0.0),
-                barSec = rhythm.optDouble("barSeconds", 2.0),
                 segments = segments,
-                bars = bars,
                 diagrams = diagrams,
             )
         }
@@ -160,46 +163,6 @@ data class Report(
 
         private fun <T> JSONArray.map(transform: (JSONObject) -> T): List<T> =
             List(length()) { index -> transform(getJSONObject(index)) }
-    }
-}
-
-/** One chord as it appears inside one bar, clipped to that bar. */
-data class BarChordView(
-    val segment: Segment,
-    val startSec: Double,
-    val endSec: Double,
-    val share: Float,
-)
-
-/**
- * Chords per bar, rebuilt from the segments.
- *
- * The rhythm stage stores raw dictionary labels in its bars; the chart needs
- * the transposed root and type, so it intersects the arranged segments with
- * each bar instead.
- *
- * Segments and bars come from one grid, so a change on a bar line belongs to
- * exactly one of the two bars. The epsilon guards the boundary anyway: a
- * floating-point hair of a chord is not something to draw.
- */
-fun Report.barChords(): List<List<BarChordView>> {
-    val epsilon = 1e-6
-    var cursor = 0
-    return bars.map { bar ->
-        while (cursor < segments.size && segments[cursor].endSec <= bar.startSec + epsilon) cursor++
-        val span = (bar.endSec - bar.startSec).coerceAtLeast(1e-9)
-        val chords = mutableListOf<BarChordView>()
-        var index = cursor
-        while (index < segments.size && segments[index].startSec < bar.endSec - epsilon) {
-            val segment = segments[index]
-            val from = maxOf(segment.startSec, bar.startSec)
-            val to = minOf(segment.endSec, bar.endSec)
-            if (to - from > epsilon) {
-                chords += BarChordView(segment, from, to, ((to - from) / span).toFloat())
-            }
-            index++
-        }
-        chords
     }
 }
 

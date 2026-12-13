@@ -67,14 +67,14 @@ through the app's own SAF picker — the same path a user takes:
 | File | Screen |
 | --- | --- |
 | `01-pustaka.png` | Library with three analysed songs |
-| `02-bagan-akor.png` | Bar chart, current chord and guitar diagram |
-| `03-daftar-akor.png` | Per-bar list with timestamps |
-| `04-tampilan.png` | Transpose / capo / simplify sheet, at −4 semitone |
+| `02-bagan-akor.png` | Chord chart, current chord and guitar diagram |
+| `03-daftar-akor.png` | Per-chord list with timestamps and durations |
+| `04-tampilan.png` | Transpose / capo / simplify sheet, at +3 semitone |
 | `05-pemutar.png` | Playback with the playhead on the chart |
 
-`01`, `03` and `04` come from `Demo 4 Akor` (4/4, C–G–Am/C–F); `05` from
-`Demo Ballad` (3/4, E–G#m–F#) so the store does not show the same chord chart
-five times. `02` shows bar 1 selected, `05` shows bar 8 while playing.
+`01`, `03` and `04` come from `Demo 4 Akor` (C–G–Am/C–F); `05` from
+`Demo Ballad` (E–G#m–F#) so the store does not show the same chord chart five
+times. `02` shows chord 1 selected, `05` shows the chart mid-song while playing.
 
 The emulator screen is 1080 × 2400, which is **2.22 : 1** — Play rejects
 anything above 2 : 1. The shots are therefore padded sideways onto a

@@ -5,7 +5,7 @@ Chord chart dari audio, seluruhnya di perangkat. Repo ini berisi dua bagian:
 | Path | Isi |
 | --- | --- |
 | `chromachord/` | aplikasi Android: Kotlin + Jetpack Compose, package `id.chromachord` |
-| `chordcore/` | mesin akor: workspace Rust (CQT, ONNX, Viterbi, ritme, voicing gitar) |
+| `chordcore/` | mesin akor: workspace Rust (CQT, ONNX, Viterbi, voicing gitar) |
 | `app/` | hasil decompile Yamaha Chord Tracker 2.3.9.0 — **referensi saja**, tidak ikut dibangun |
 | `docs/chord-detection/` | SPEC dan catatan analisis mesin aslinya |
 
@@ -30,11 +30,16 @@ di [`chromachord/design/`](chromachord/design/).
 Ada, sesuai kebutuhan:
 
 - analisis akor dari berkas audio pilihan pengguna (SAF), tanpa unggah
-- bagan akor per birama + daftar akor, playhead saat diputar
+- bagan akor per akor (satu blok per akor, dengan durasinya) + daftar akor, playhead saat diputar
 - diagram akor gitar (voicing dicari saat runtime, bukan dibundel)
-- transpose dan capo −7..0 semitone, penyederhanaan akor, akor on-bass
-- meter 4/4 dan 3/4, default 4/4 bila bukti tipis
+- transpose −6..+6 yang ikut menggeser nada audio, capo 0..7 yang ikut menggeser nama akor, penyederhanaan akor, akor on-bass
 - pustaka lagu yang pernah dianalisis
+
+Deteksi birama, tempo, dan ketukan **tidak ada**, dan itu disengaja: satu-satunya
+sinyal ritmis yang dimiliki mesin adalah kapan akor berganti, dan dari situ
+meter 4/4 tidak bisa dibedakan dari 3/4. Bagan sekarang adalah daftar segmen akor
+apa adanya. Alasannya di
+[`chordcore/README.md`](chordcore/README.md#why-there-is-no-beat-grid).
 
 Ada satu batasan yang disengaja: durasi lagu dibatasi menurut RAM perangkat
 (≈3,5 menit di ponsel 2 GB, ≈14 menit di 8 GB), karena inferensi memuat seluruh
@@ -100,8 +105,8 @@ tanpa ragu bahwa tidak ada data yang dikumpulkan.
 ## Tes
 
 ```powershell
-.\gradlew.bat :chromachord:testDebugUnitTest    # 33 tes Kotlin, tanpa perangkat
-cd chordcore; cargo test --workspace      # 142 tes Rust
+.\gradlew.bat :chromachord:testDebugUnitTest    # 35 tes Kotlin, tanpa perangkat
+cd chordcore; cargo test --workspace      # 117 tes Rust
 ```
 
 ## Struktur `app/` (hasil decompile)
@@ -145,11 +150,13 @@ Yang **tidak** dilacak, karena bisa dibuat ulang atau memang rahasia:
 | `build/`, `target/`, `.gradle/` | keluaran build |
 | `keystore.properties`, `*.jks` | kunci tanda tangan |
 | `chordcore/runtime/` | ONNX Runtime untuk CLI desktop, diunduh |
-| `chordcore/fixtures/*.wav`, `*.json` | audio dan golden output sintetis |
+| `chordcore/fixtures/*.wav`, `*.json` | audio sintetis dan keluaran analisisnya |
 
 Fixture yang dikecualikan itu dibuat dengan `cargo run -p ct-cli --example
 synth`; `cargo test --workspace` tidak membutuhkannya, jadi clone baru tetap
-bisa menjalankan 142 tes Rust.
+bisa menjalankan 117 tes Rust. Satu pengecualian: `fixtures/song-300s.json`
+ikut di-commit (32 KB) karena `ReportTest` di sisi Kotlin mem-parse-nya sebagai
+kontrak JSON, dan tes itu harus jalan di clone baru tanpa model ONNX.
 
 Dua commit pertama: `75bbabc` menyimpan keadaan 1.0.0 apa adanya, dan `8594a71`
 memindahkan seluruh teks antarmuka ke `strings.xml`. Teksnya tidak berubah, jadi

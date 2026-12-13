@@ -7,7 +7,6 @@
 use ct_engine::{
     Analysis, AudioInfo, Diagnostics, Engine, Report, ReportSegment, Timings, SCHEMA_VERSION,
 };
-use ct_rhythm::{Bar, BarChord, Meter, Rhythm};
 use ct_taxonomy::{ChordType, TypeSource};
 use serde_json::Value;
 use std::path::PathBuf;
@@ -152,27 +151,6 @@ fn type_matches(name: &str, value: &Value) -> bool {
 /// A report with the same shape the engine produces, built without running the
 /// model, so the contract test does not depend on ONNX Runtime.
 fn sample_report() -> Report {
-    let bar_seconds = 2.0;
-    let bars: Vec<Bar> = (0..4)
-        .map(|index| {
-            let start = index as f64 * bar_seconds;
-            let end = start + bar_seconds;
-            let name = if index % 2 == 0 { "C:maj" } else { "A:min" };
-            Bar {
-                index,
-                start_seconds: start,
-                end_seconds: end,
-                chords: vec![BarChord {
-                    name: name.to_string(),
-                    start_seconds: start,
-                    end_seconds: end,
-                    share: 1.0,
-                }],
-                primary: Some(name.to_string()),
-            }
-        })
-        .collect();
-
     let segments = vec![
         ReportSegment {
             start_sec: 0.0,
@@ -202,16 +180,6 @@ fn sample_report() -> Report {
             duration_sec: 8.0,
             sample_rate: 22_050,
             channels: Some(1),
-        },
-        rhythm: Rhythm {
-            meter: Meter::FourFour,
-            tempo_bpm: 120.0,
-            beat_seconds: 0.5,
-            bar_seconds,
-            first_downbeat_seconds: 0.0,
-            beat_fit: 1.0,
-            bar_fit: 1.0,
-            bars,
         },
         segments,
         diagrams,

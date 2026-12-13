@@ -55,7 +55,7 @@ lagu:
 | `title` | nama berkas, mis. `Demo 4 Akor.wav` |
 | `uri` | rujukan ke berkas yang Anda pilih |
 | `duration_sec` | panjang lagu dalam detik |
-| `preview` | ringkasan singkat, mis. `4/4 · 120 BPM · C · G · Am · F` |
+| `preview` | ringkasan singkat, mis. `150 akor · C · G · Am · F` |
 | `report_json` | bagan akor hasil analisis |
 | `analyzed_at` | waktu analisis |
 

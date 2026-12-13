@@ -73,11 +73,17 @@ fun ArrangementSheet(
             }
             Slider(
                 value = transpose.toFloat(),
-                onValueChange = { onTranspose(it.roundToInt().coerceIn(-7, 0)) },
-                valueRange = -7f..0f,
-                steps = 6,
+                onValueChange = { onTranspose(it.roundToInt().coerceIn(-6, 6)) },
+                valueRange = -6f..6f,
+                steps = 11,
+            )
+            Text(
+                stringResource(R.string.transpose_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
+            Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.label_capo), style = MaterialTheme.typography.titleSmall)
             Row(
                 Modifier
@@ -101,6 +107,11 @@ fun ArrangementSheet(
                     )
                 }
             }
+            Text(
+                stringResource(R.string.capo_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             Spacer(Modifier.height(4.dp))
             ToggleRow(

@@ -2,14 +2,14 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://example.local/schemas/analysis-result.schema.json",
   "title": "ChordAnalysisResult",
-  "description": "Kontrak keluaran deteksi chord. Sumber kebenaran untuk bentuk output. v2 menambahkan rhythm (meter, tempo, grid birama), rawLabel dan typeSource.",
+  "description": "Kontrak keluaran deteksi chord. Sumber kebenaran untuk bentuk output. v3 membuang rhythm: bagan adalah garis waktu chord, bukan grid birama. Tiap segmen membawa durasinya sendiri.",
   "type": "object",
-  "required": ["version", "audio", "rhythm", "segments"],
+  "required": ["version", "audio", "segments"],
   "additionalProperties": false,
   "properties": {
     "version": {
       "type": "integer",
-      "const": 2
+      "const": 3
     },
     "audio": {
       "type": "object",
@@ -19,49 +19,6 @@
         "durationSec": { "type": "number", "minimum": 0 },
         "sampleRate": { "type": "integer", "minimum": 8000 },
         "channels": { "type": "integer", "minimum": 1 }
-      }
-    },
-    "rhythm": {
-      "type": "object",
-      "description": "Grid yang diturunkan dari waktu pergantian chord, bukan dari onset audio.",
-      "required": [
-        "meter",
-        "tempoBpm",
-        "beatSeconds",
-        "barSeconds",
-        "firstDownbeatSec",
-        "beatFit",
-        "barFit",
-        "bars"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "meter": { "type": "string", "enum": ["3/4", "4/4"] },
-        "tempoBpm": { "type": "number", "exclusiveMinimum": 0 },
-        "beatSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "barSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "firstDownbeatSec": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Garis birama pertama pada atau setelah nol. Nol kecuali lagu mulai di tengah birama."
-        },
-        "beatFit": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "description": "Fraksi pergantian chord dalam 15 % beat dari garis beat."
-        },
-        "barFit": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "description": "Fraksi pergantian chord pada posisi kuat: garis birama, atau setengah birama pada 4/4."
-        },
-        "bars": {
-          "type": "array",
-          "description": "Birama yang menutupi 0..durationSec tanpa celah dan tanpa tumpang tindih.",
-          "items": { "$ref": "#/definitions/bar" }
-        }
       }
     },
     "key": {
@@ -104,7 +61,6 @@
             "cqtMs": { "type": "number", "minimum": 0 },
             "inferenceMs": { "type": "number", "minimum": 0 },
             "decodeMs": { "type": "number", "minimum": 0 },
-            "rhythmMs": { "type": "number", "minimum": 0 },
             "totalMs": { "type": "number", "minimum": 0 }
           }
         }
@@ -205,40 +161,6 @@
         "fingers": { "type": "integer", "minimum": 0, "maximum": 4 },
         "barre": { "type": "integer", "minimum": 1, "maximum": 24 },
         "cost": { "type": "number" }
-      }
-    },
-    "bar": {
-      "type": "object",
-      "required": ["index", "startSec", "endSec", "chords", "primary"],
-      "additionalProperties": false,
-      "properties": {
-        "index": { "type": "integer", "minimum": 0 },
-        "startSec": { "type": "number", "minimum": 0 },
-        "endSec": { "type": "number", "minimum": 0 },
-        "chords": {
-          "type": "array",
-          "description": "Chord yang berbunyi di birama ini, urut waktu, sudah dipotong ke batas birama.",
-          "items": {
-            "type": "object",
-            "required": ["name", "startSec", "endSec", "share"],
-            "additionalProperties": false,
-            "properties": {
-              "name": { "type": "string", "minLength": 1 },
-              "startSec": { "type": "number", "minimum": 0 },
-              "endSec": { "type": "number", "minimum": 0 },
-              "share": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 1,
-                "description": "Fraksi birama yang dicakup chord ini."
-              }
-            }
-          }
-        },
-        "primary": {
-          "type": ["string", "null"],
-          "description": "Chord dengan share terbesar. null bila birama tidak berisi chord."
-        }
       }
     }
   }

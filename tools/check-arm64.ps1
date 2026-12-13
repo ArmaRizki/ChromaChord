@@ -71,7 +71,7 @@ Write-Host "== 4. Sekarang di ponsel =="
 Write-Host "   1. Ketuk Tambah, pilih berkas audio yang BELUM pernah dianalisis."
 Write-Host "   2. Biarkan analisis berjalan sampai bagan akor muncul."
 Write-Host ""
-Write-Host "Skrip memantau sendiri: berhenti saat 'birama' muncul atau setelah $TimeoutSec detik."
+Write-Host "Skrip memantau sendiri: berhenti saat 'akor' muncul atau setelah $TimeoutSec detik."
 Write-Host ""
 
 $maxElapsed = -1
@@ -99,7 +99,7 @@ while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec) {
             $v = [int]$sec.Groups[1].Value
             if ($v -gt $maxElapsed) { $maxElapsed = $v }
         }
-        if ($xml -match 'birama' -and $maxElapsed -ge 0) { $done = $true; break }
+        if ($xml -match 'akor' -and $maxElapsed -ge 0) { $done = $true; break }
     }
 
     $state = if ($maxElapsed -ge 0) { "analisis $maxElapsed s" } else { "menunggu berkas dipilih" }

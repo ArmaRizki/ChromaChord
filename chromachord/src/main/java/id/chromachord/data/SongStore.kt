@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import id.chromachord.analysis.Report
 
 /** One analysed (or still unanalysed) song in the library. */
 data class Song(
@@ -13,9 +14,9 @@ data class Song(
     /** The persisted SAF URI. The audio itself is never copied. */
     val uri: String,
     val durationSec: Double,
-    /** Ready-made subtitle, e.g. `4/4 · 120 BPM · C · G · Am · F`. */
+    /** Ready-made subtitle, e.g. `150 akor · C · G · Am · F`. */
     val preview: String?,
-    /** Cached schema-v2 report, or null until the song is analysed. */
+    /** Cached schema-v3 report, or null until the song is analysed. */
     val reportJson: String?,
     val analyzedAt: Long,
 ) {
@@ -29,7 +30,7 @@ data class Song(
  * the persisted SAF permission keeps the URI readable after a reboot.
  */
 class SongStore(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "ChromaChord.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "ChromaChord.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -49,6 +50,44 @@ class SongStore(context: Context) :
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Version 1 is the first schema; later versions migrate here.
+        if (oldVersion < 2) refreshPreviews(db)
+    }
+
+    /**
+     * Rebuild the library subtitle from the cached report.
+     *
+     * v2 of the analysis dropped the bar grid, so a stored subtitle still reads
+     * "4/4 · 120 BPM · 150 birama" for a chart that no longer has bars. The
+     * segments are unchanged, so the text is rebuilt from the cache rather than
+     * forcing the user to re-analyse every song.
+     *
+     * The database handle passed to `onUpgrade` is used directly: `writableDatabase`
+     * would re-enter the helper while it is opening.
+     */
+    private fun refreshPreviews(db: SQLiteDatabase) {
+        val updates = mutableListOf<Pair<Long, String>>()
+        db.query(
+            "songs",
+            arrayOf("id", "report_json"),
+            "report_json IS NOT NULL",
+            null,
+            null,
+            null,
+            null,
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                val json = cursor.getString(1) ?: continue
+                // A corrupt row keeps its old subtitle; the next open of the
+                // song reports the cache as corrupt and offers a re-analysis.
+                val preview = runCatching { Report.parse(json).preview() }.getOrNull() ?: continue
+                updates += id to preview
+            }
+        }
+        for ((id, preview) in updates) {
+            val values = ContentValues().apply { put("preview", preview) }
+            db.update("songs", values, "id = ?", arrayOf(id.toString()))
+        }
     }
 
     fun list(): List<Song> =

@@ -58,8 +58,8 @@ OPTIONS:
         --repeat <n>     Run the pipeline n times and report every run
         --intra-threads <n>
                          ONNX intra-op threads (0 = let ONNX Runtime choose)
-        --transpose <n>  Lower every chord by n semitones (-7..0, default 0)
-        --capo <n>       Draw guitar shapes for this capo (0..7, default 0)
+        --transpose <n>  Move every chord by n semitones (-6..6, default 0)
+        --capo <n>       Capo fret: chord names move down by n (0..7, default 0)
         --simplify       Collapse every chord to major or minor
         --no-bass        Drop slash basses
         --no-diagrams    Leave the guitar diagrams out of the JSON
@@ -108,7 +108,7 @@ fn analyze(args: &[String]) -> Result<(), String> {
 
         let speed = if wall > 0.0 { seconds / wall } else { 0.0 };
         eprintln!(
-            "run {run}/{}: {:.0} ms wall ({:.1}x realtime) | resample {:.0} tuning {:.0} plan {:.0} cqt {:.0} infer {:.0} decode {:.0} rhythm {:.0} ms",
+            "run {run}/{}: {:.0} ms wall ({:.1}x realtime) | resample {:.0} tuning {:.0} plan {:.0} cqt {:.0} infer {:.0} decode {:.0} ms",
             options.repeat,
             wall * 1000.0,
             speed,
@@ -118,7 +118,6 @@ fn analyze(args: &[String]) -> Result<(), String> {
             analysis.timings.cqt_ms,
             analysis.timings.inference_ms,
             analysis.timings.decode_ms,
-            analysis.timings.rhythm_ms,
         );
         eprintln!(
             "  {} frames, {} segments, tuning bin {} ({:+.2})",
@@ -127,14 +126,20 @@ fn analyze(args: &[String]) -> Result<(), String> {
             analysis.tuning_bin,
             analysis.tuning
         );
+        let longest = analysis
+            .chords
+            .iter()
+            .map(|chord| chord.end_time - chord.start_time)
+            .fold(0.0f64, f64::max);
         eprintln!(
-            "  {} at {:.1} BPM, {} bars, first downbeat {:.3}s (beat fit {:.2}, bar fit {:.2})",
-            analysis.rhythm.meter.label(),
-            analysis.rhythm.tempo_bpm,
-            analysis.rhythm.bars.len(),
-            analysis.rhythm.first_downbeat_seconds,
-            analysis.rhythm.beat_fit,
-            analysis.rhythm.bar_fit,
+            "  {:.2} s of chords, longest {:.2} s, {:.1} segments per second",
+            analysis
+                .chords
+                .iter()
+                .map(|chord| chord.end_time - chord.start_time)
+                .sum::<f64>(),
+            longest,
+            analysis.chords.len() as f64 / analysis.duration_seconds.max(1e-9),
         );
         last = Some(analysis);
     }

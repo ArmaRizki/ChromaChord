@@ -1,0 +1,1466 @@
+{
+  "version": 3,
+  "audio": {
+    "durationSec": 300.0,
+    "sampleRate": 22050,
+    "channels": 1
+  },
+  "segments": [
+    {
+      "startSec": 0.0,
+      "endSec": 1.9736961451247166,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 1.9736961451247166,
+      "endSec": 4.017052154195011,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 4.017052154195011,
+      "endSec": 5.92108843537415,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 5.92108843537415,
+      "endSec": 7.964444444444444,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 7.964444444444444,
+      "endSec": 9.984580498866213,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 9.984580498866213,
+      "endSec": 12.027936507936507,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 12.027936507936507,
+      "endSec": 13.931972789115646,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 13.931972789115646,
+      "endSec": 15.952108843537415,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 15.952108843537415,
+      "endSec": 17.99546485260771,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 17.99546485260771,
+      "endSec": 20.01560090702948,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 20.01560090702948,
+      "endSec": 21.942857142857143,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 21.942857142857143,
+      "endSec": 23.962993197278912,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 23.962993197278912,
+      "endSec": 25.98312925170068,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 25.98312925170068,
+      "endSec": 28.026485260770976,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 28.026485260770976,
+      "endSec": 29.930521541950114,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 29.930521541950114,
+      "endSec": 31.950657596371883,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 31.950657596371883,
+      "endSec": 33.99401360544218,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 33.99401360544218,
+      "endSec": 36.014149659863946,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 36.014149659863946,
+      "endSec": 37.94140589569161,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 37.94140589569161,
+      "endSec": 39.96154195011338,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 39.96154195011338,
+      "endSec": 41.98167800453515,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 41.98167800453515,
+      "endSec": 44.02503401360544,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 44.02503401360544,
+      "endSec": 45.92907029478458,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 45.92907029478458,
+      "endSec": 47.94920634920635,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 47.94920634920635,
+      "endSec": 49.99256235827664,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 49.99256235827664,
+      "endSec": 52.03591836734694,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 52.03591836734694,
+      "endSec": 53.939954648526076,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 53.939954648526076,
+      "endSec": 55.960090702947845,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 55.960090702947845,
+      "endSec": 57.980226757369614,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 57.980226757369614,
+      "endSec": 60.02358276643991,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 60.02358276643991,
+      "endSec": 61.92761904761905,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 61.92761904761905,
+      "endSec": 63.947755102040816,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 63.947755102040816,
+      "endSec": 65.99111111111111,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 65.99111111111111,
+      "endSec": 68.0344671201814,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 68.0344671201814,
+      "endSec": 69.93850340136055,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 69.93850340136055,
+      "endSec": 71.95863945578232,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 71.95863945578232,
+      "endSec": 73.97877551020409,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 73.97877551020409,
+      "endSec": 76.02213151927438,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 76.02213151927438,
+      "endSec": 77.92616780045351,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 77.92616780045351,
+      "endSec": 79.94630385487528,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 79.94630385487528,
+      "endSec": 81.98965986394558,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 81.98965986394558,
+      "endSec": 84.03301587301587,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 84.03301587301587,
+      "endSec": 85.93705215419502,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 85.93705215419502,
+      "endSec": 87.95718820861678,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 87.95718820861678,
+      "endSec": 89.97732426303855,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 89.97732426303855,
+      "endSec": 92.02068027210885,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 92.02068027210885,
+      "endSec": 93.92471655328798,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 93.92471655328798,
+      "endSec": 95.94485260770975,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 95.94485260770975,
+      "endSec": 97.98820861678004,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 97.98820861678004,
+      "endSec": 100.03156462585034,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 100.03156462585034,
+      "endSec": 101.93560090702948,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 101.93560090702948,
+      "endSec": 103.95573696145125,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 103.95573696145125,
+      "endSec": 105.97587301587302,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 105.97587301587302,
+      "endSec": 108.01922902494331,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 108.01922902494331,
+      "endSec": 109.92326530612245,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 109.92326530612245,
+      "endSec": 111.94340136054421,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 111.94340136054421,
+      "endSec": 113.98675736961451,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 113.98675736961451,
+      "endSec": 116.0301133786848,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 116.0301133786848,
+      "endSec": 117.93414965986395,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 117.93414965986395,
+      "endSec": 119.95428571428572,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 119.95428571428572,
+      "endSec": 121.97442176870749,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 121.97442176870749,
+      "endSec": 124.01777777777778,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 124.01777777777778,
+      "endSec": 125.92181405895691,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 125.92181405895691,
+      "endSec": 127.94195011337868,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 127.94195011337868,
+      "endSec": 129.98530612244897,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 129.98530612244897,
+      "endSec": 132.02866213151927,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 132.02866213151927,
+      "endSec": 133.93269841269841,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 133.93269841269841,
+      "endSec": 135.9528344671202,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 135.9528344671202,
+      "endSec": 137.97297052154195,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 137.97297052154195,
+      "endSec": 140.01632653061225,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 140.01632653061225,
+      "endSec": 141.9203628117914,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 141.9203628117914,
+      "endSec": 143.9637188208617,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 143.9637188208617,
+      "endSec": 145.98385487528344,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 145.98385487528344,
+      "endSec": 148.02721088435374,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 148.02721088435374,
+      "endSec": 149.93124716553288,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 149.93124716553288,
+      "endSec": 151.95138321995466,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 151.95138321995466,
+      "endSec": 153.99473922902496,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 153.99473922902496,
+      "endSec": 156.0148752834467,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 156.0148752834467,
+      "endSec": 157.94213151927437,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 157.94213151927437,
+      "endSec": 159.96226757369615,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 159.96226757369615,
+      "endSec": 161.9824036281179,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 161.9824036281179,
+      "endSec": 164.0257596371882,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 164.0257596371882,
+      "endSec": 165.92979591836735,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 165.92979591836735,
+      "endSec": 167.94993197278913,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 167.94993197278913,
+      "endSec": 169.99328798185942,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 169.99328798185942,
+      "endSec": 172.01342403628118,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 172.01342403628118,
+      "endSec": 173.94068027210884,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 173.94068027210884,
+      "endSec": 175.96081632653062,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 175.96081632653062,
+      "endSec": 177.98095238095237,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 177.98095238095237,
+      "endSec": 180.02430839002267,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 180.02430839002267,
+      "endSec": 181.9283446712018,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 181.9283446712018,
+      "endSec": 183.9484807256236,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 183.9484807256236,
+      "endSec": 185.9918367346939,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 185.9918367346939,
+      "endSec": 188.03519274376418,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 188.03519274376418,
+      "endSec": 189.9392290249433,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 189.9392290249433,
+      "endSec": 191.95936507936509,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 191.95936507936509,
+      "endSec": 193.97950113378684,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 193.97950113378684,
+      "endSec": 196.02285714285713,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 196.02285714285713,
+      "endSec": 197.92689342403628,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 197.92689342403628,
+      "endSec": 199.94702947845806,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 199.94702947845806,
+      "endSec": 201.99038548752836,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 201.99038548752836,
+      "endSec": 204.03374149659865,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 204.03374149659865,
+      "endSec": 205.93777777777777,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 205.93777777777777,
+      "endSec": 207.95791383219955,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 207.95791383219955,
+      "endSec": 209.9780498866213,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 209.9780498866213,
+      "endSec": 212.0214058956916,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 212.0214058956916,
+      "endSec": 213.92544217687075,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 213.92544217687075,
+      "endSec": 215.94557823129253,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 215.94557823129253,
+      "endSec": 217.98893424036282,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 217.98893424036282,
+      "endSec": 220.03229024943312,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 220.03229024943312,
+      "endSec": 221.93632653061226,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 221.93632653061226,
+      "endSec": 223.95646258503402,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 223.95646258503402,
+      "endSec": 225.97659863945577,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 225.97659863945577,
+      "endSec": 228.0199546485261,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 228.0199546485261,
+      "endSec": 229.9239909297052,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 229.9239909297052,
+      "endSec": 231.944126984127,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 231.944126984127,
+      "endSec": 233.9874829931973,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 233.9874829931973,
+      "endSec": 236.03083900226758,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 236.03083900226758,
+      "endSec": 237.93487528344673,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 237.93487528344673,
+      "endSec": 239.95501133786848,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 239.95501133786848,
+      "endSec": 241.97514739229027,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 241.97514739229027,
+      "endSec": 244.01850340136056,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 244.01850340136056,
+      "endSec": 245.92253968253968,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 245.92253968253968,
+      "endSec": 247.94267573696146,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 247.94267573696146,
+      "endSec": 249.98603174603176,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 249.98603174603176,
+      "endSec": 252.02938775510205,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 252.02938775510205,
+      "endSec": 253.9334240362812,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 253.9334240362812,
+      "endSec": 255.95356009070295,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 255.95356009070295,
+      "endSec": 257.97369614512473,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 257.97369614512473,
+      "endSec": 260.017052154195,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 260.017052154195,
+      "endSec": 261.92108843537414,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 261.92108843537414,
+      "endSec": 263.96444444444444,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 263.96444444444444,
+      "endSec": 265.9845804988662,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 265.9845804988662,
+      "endSec": 268.0279365079365,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 268.0279365079365,
+      "endSec": 269.93197278911566,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 269.93197278911566,
+      "endSec": 271.9521088435374,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 271.9521088435374,
+      "endSec": 273.9954648526077,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 273.9954648526077,
+      "endSec": 276.01560090702947,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 276.01560090702947,
+      "endSec": 277.9428571428571,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 277.9428571428571,
+      "endSec": 279.96299319727893,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 279.96299319727893,
+      "endSec": 281.9831292517007,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 281.9831292517007,
+      "endSec": 284.026485260771,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 284.026485260771,
+      "endSec": 285.9305215419501,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 285.9305215419501,
+      "endSec": 287.9506575963719,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 287.9506575963719,
+      "endSec": 289.9940136054422,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 289.9940136054422,
+      "endSec": 292.01414965986396,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 292.01414965986396,
+      "endSec": 293.9414058956916,
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "rawLabel": "A:min/b3",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 293.9414058956916,
+      "endSec": 295.96154195011337,
+      "root": 5,
+      "type": "Maj",
+      "rawLabel": "F:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 295.96154195011337,
+      "endSec": 298.00489795918367,
+      "root": 0,
+      "type": "Maj",
+      "rawLabel": "C:maj",
+      "typeSource": "exact"
+    },
+    {
+      "startSec": 298.00489795918367,
+      "endSec": 300.00181405895694,
+      "root": 7,
+      "type": "Maj",
+      "rawLabel": "G:maj",
+      "typeSource": "exact"
+    }
+  ],
+  "diagrams": [
+    {
+      "root": 0,
+      "type": "Maj",
+      "capo": 0,
+      "voicings": [
+        {
+          "frets": [
+            -1,
+            3,
+            2,
+            0,
+            1,
+            0
+          ],
+          "minFret": 1,
+          "maxFret": 3,
+          "fingers": 3,
+          "cost": 4.050000000000001
+        },
+        {
+          "frets": [
+            -1,
+            3,
+            2,
+            0,
+            1,
+            3
+          ],
+          "minFret": 1,
+          "maxFret": 3,
+          "fingers": 4,
+          "cost": 5.6499999999999995
+        },
+        {
+          "frets": [
+            -1,
+            3,
+            2,
+            0,
+            1,
+            -1
+          ],
+          "minFret": 1,
+          "maxFret": 3,
+          "fingers": 3,
+          "cost": 5.949999999999999
+        }
+      ]
+    },
+    {
+      "root": 7,
+      "type": "Maj",
+      "capo": 0,
+      "voicings": [
+        {
+          "frets": [
+            3,
+            2,
+            0,
+            0,
+            0,
+            3
+          ],
+          "minFret": 2,
+          "maxFret": 3,
+          "fingers": 3,
+          "cost": 1.9000000000000004
+        },
+        {
+          "frets": [
+            3,
+            2,
+            0,
+            0,
+            0,
+            -1
+          ],
+          "minFret": 2,
+          "maxFret": 3,
+          "fingers": 2,
+          "cost": 2.2
+        },
+        {
+          "frets": [
+            3,
+            2,
+            0,
+            0,
+            3,
+            3
+          ],
+          "minFret": 2,
+          "maxFret": 3,
+          "fingers": 4,
+          "cost": 3.4999999999999996
+        }
+      ]
+    },
+    {
+      "root": 9,
+      "type": "min",
+      "bass": 0,
+      "capo": 0,
+      "voicings": [
+        {
+          "frets": [
+            -1,
+            3,
+            2,
+            2,
+            1,
+            0
+          ],
+          "minFret": 1,
+          "maxFret": 3,
+          "fingers": 4,
+          "cost": 5.6499999999999995
+        },
+        {
+          "frets": [
+            -1,
+            -1,
+            -1,
+            5,
+            5,
+            5
+          ],
+          "minFret": 5,
+          "maxFret": 5,
+          "fingers": 1,
+          "barre": 5,
+          "cost": 6.25
+        },
+        {
+          "frets": [
+            -1,
+            3,
+            2,
+            2,
+            -1,
+            -1
+          ],
+          "minFret": 2,
+          "maxFret": 3,
+          "fingers": 2,
+          "barre": 2,
+          "cost": 6.699999999999999
+        }
+      ]
+    },
+    {
+      "root": 5,
+      "type": "Maj",
+      "capo": 0,
+      "voicings": [
+        {
+          "frets": [
+            1,
+            3,
+            3,
+            2,
+            1,
+            1
+          ],
+          "minFret": 1,
+          "maxFret": 3,
+          "fingers": 4,
+          "barre": 1,
+          "cost": 5.15
+        },
+        {
+          "frets": [
+            1,
+            0,
+            3,
+            2,
+            1,
+            -1
+          ],
+          "minFret": 1,
+          "maxFret": 3,
+          "fingers": 4,
+          "cost": 5.6499999999999995
+        },
+        {
+          "frets": [
+            1,
+            3,
+            3,
+            2,
+            1,
+            -1
+          ],
+          "minFret": 1,
+          "maxFret": 3,
+          "fingers": 4,
+          "barre": 1,
+          "cost": 6.35
+        }
+      ]
+    }
+  ],
+  "diagnostics": {
+    "tuning": 0.030000000000000027,
+    "tuningBin": 53,
+    "frames": 12920,
+    "frameSeconds": 0.023219954648526078,
+    "analyzedSeconds": 300.00181405895694,
+    "timings": {
+      "resampleMs": 4.789899999999999,
+      "tuningMs": 694.5793,
+      "planMs": 15.6707,
+      "cqtMs": 2399.5569,
+      "inferenceMs": 24437.359399999998,
+      "decodeMs": 199.47570000000002,
+      "totalMs": 27758.327999999998
+    }
+  }
+}

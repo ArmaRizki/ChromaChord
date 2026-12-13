@@ -12,7 +12,7 @@ analisis yang sudah tersimpan di cache tidak menjalankan model lagi.
 
 - Ponsel Android 11 ke atas dengan `arm64-v8a` (hampir semua ponsel sejak 2017).
 - USB debugging aktif, dan `adb` bisa melihat perangkat (`adb devices`).
-- `dist/ChromaChord-1.0.0-release.apk` — build arm64-only, bukan `-PallAbis`.
+- `dist/ChromaChord-1.1.0-release.apk` — build arm64-only, bukan `-PallAbis`.
 - Berkas uji dari `chordcore/fixtures/` (dibuat ulang dengan
   `cargo run -p ct-cli --example synth` kalau belum ada).
 
@@ -46,14 +46,16 @@ pemilih berkas adalah UI sistem.
 | --- | --- |
 | ABI proses | `primaryCpuAbi=arm64-v8a` — kalau bukan, hasil lain tidak sah |
 | Halaman memori | `adb shell getconf PAGESIZE` → 4096 atau 16384; 16384 berarti uji 16 KB lolos |
-| `halfbar.wav` | `4/4 · 120 BPM · 15 birama`, akor `C · G · Am/C · F` |
-| `tiga-per-empat.wav` | `3/4 · 120 BPM · 20 birama` |
-| `lima-menit.wav` | `4/4 · 120 BPM · 150 birama` |
+| `halfbar.wav` | `30 akor · C · G · Am/C · F`, tiap akor ±1 dtk |
+| `tiga-per-empat.wav` | `20 akor · C · G · Am/C · F`, tiap akor ±1,5 dtk |
+| `lima-menit.wav` | `150 akor · C · G · Am/C · F`, tiap akor ±2 dtk |
 | Waktu analisis | 5 menit audio: puluhan detik, bukan menit. Emulator x86_64 butuh ±4,8 detik inferensi + DSP |
-| Transpose −6 | Akor bergeser 6 semitone; lagu C menjadi `F#` |
+| Transpose +3 | Akor naik 3 semitone (C → D#) dan nada audio ikut naik saat diputar |
+| Transpose −6 | Akor turun 6 semitone (C → F#), audio ikut turun |
+| Capo 3 | Nama akor turun 3 semitone (C → A), audio tidak berubah, bentuk gitar digambar untuk nada tertulis |
 | Capo 7 | Label berubah jadi `7`, tidak ada crash |
 | Dialog lisensi | Terbuka dari ikon info di layar pustaka, teksnya terbaca |
-| Putar lagu | Playhead bergerak; ketuk birama mana pun melompat ke situ |
+| Putar lagu | Playhead bergerak; ketuk akor mana pun di bagan melompat ke situ |
 | Berkas terlalu panjang | Ditolak dengan pesan batas perangkat, aplikasi tetap hidup, baris pustaka jadi `Belum dianalisis · 8:00` |
 | Rotasi saat analisis | Analisis tidak dimulai ulang |
 | Pindah aplikasi saat analisis | Kembali ke aplikasi: analisis masih berjalan atau sudah selesai, bukan crash |

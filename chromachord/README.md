@@ -1,8 +1,8 @@
 # ChromaChord
 
 Chord chart dari audio, sepenuhnya di perangkat. Pilih lagu lewat pemilih file
-sistem, tunggu analisis, lalu lihat bagan akor per birama, daftar akor, diagram
-gitar, transpose dan capo.
+sistem, tunggu analisis, lalu lihat bagan akor per akor beserta durasinya, daftar
+akor, diagram gitar, transpose dan capo.
 
 Ini pengganti UI aplikasi Yamaha Chord Tracker: tidak ada koneksi instrumen,
 ekspor PDF, rekaman, lagu demo, atau penjelajah MediaStore. Mesin akornya ada di
@@ -282,13 +282,13 @@ kode.
 
 String yang menyisipkan nilai memakai argumen posisional (`%1$s`, `%1$d`,
 `%2$.0f`) supaya penerjemah bisa memindahkan nilai ke mana pun dalam kalimat
-tanpa menyentuh pemanggilnya. Nama akor, nomor birama, dan placeholder `—`
+tanpa menyentuh pemanggilnya. Nama akor, stempel waktu, dan placeholder `—`
 adalah data, bukan teks, jadi tetap di kode.
 
 Yang sengaja tidak diterjemahkan: `♪` dan `—` bertanda
-`translatable="false"`, dan `PluralsCandidate` dimatikan pada empat string
+`translatable="false"`, dan `PluralsCandidate` dimatikan pada string berbilangan
 karena bahasa Indonesia tidak mengubah bentuk kata benda setelah bilangan
-("1 birama", "3 birama").
+("1 akor", "3 akor").
 
 `android:label` di manifest menunjuk `@string/app_name`.
 
@@ -298,7 +298,7 @@ karena bahasa Indonesia tidak mengubah bentuk kata benda setelah bilangan
 .\gradlew.bat :chromachord:testDebugUnitTest
 ```
 
-33 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
+35 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
 (`../chordcore/fixtures/song-300s.json`), penamaan 34 tipe akor, format waktu,
 dan batas durasi. Tes memakai `org.json` asli, karena `org.json` di Android
 adalah stub yang melempar di JVM.

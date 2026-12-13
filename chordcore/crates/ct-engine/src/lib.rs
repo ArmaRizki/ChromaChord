@@ -14,7 +14,6 @@ use ct_cqt::plan::{PlanError, PlanStore};
 use ct_cqt::{estimate, hybrid_cqt, Plan, RationalResampler, SAMPLE_RATE};
 use ct_decode::{decode, DictError, Dictionary, RawSegment};
 use ct_model::{ChordModel, ModelError};
-use ct_rhythm::{infer, Change, Rhythm};
 use ct_taxonomy::{ChordType, Shape, TypeSource};
 
 pub use ct_guitar::{voicings, Query, Voicing};
@@ -110,7 +109,6 @@ pub struct Timings {
     pub cqt_ms: f64,
     pub inference_ms: f64,
     pub decode_ms: f64,
-    pub rhythm_ms: f64,
     pub total_ms: f64,
 }
 
@@ -118,8 +116,6 @@ pub struct Timings {
 #[derive(Debug, Clone)]
 pub struct Analysis {
     pub chords: Vec<ChordSegment>,
-    /// Bar grid and meter inferred from the chord change times.
-    pub rhythm: Rhythm,
     /// Tuning offset selected by the estimator, in histogram units.
     pub tuning: f64,
     /// Index of the selected CQT plan.
@@ -138,13 +134,18 @@ pub struct Analysis {
 }
 
 /// Version of the JSON contract [`Analysis::report`] emits.
-pub const SCHEMA_VERSION: u32 = 2;
+///
+/// v3 drops `rhythm`: the chart is a chord timeline, not a bar grid. The bar
+/// guess was derived from the chord change times, so it added a layer of
+/// inference on top of what the decoder already knew. Removing it also removes
+/// the only place the app could be wrong about 3/4 versus 4/4.
+pub const SCHEMA_VERSION: u32 = 3;
 
 /// Sample rate of the canonical PCM the pipeline runs on.
 pub const CANONICAL_SAMPLE_RATE: u32 = ct_cqt::SAMPLE_RATE;
 
 /// The JSON the app consumes, shaped by
-/// `docs/chord-detection/schemas/analysis-result.schema.json` v2.
+/// `docs/chord-detection/schemas/analysis-result.schema.json` v3.
 ///
 /// [`Analysis`] carries diagnostics that the contract does not require, and
 /// frames that the app never sees; this is the part that crosses the FFI
@@ -154,7 +155,6 @@ pub const CANONICAL_SAMPLE_RATE: u32 = ct_cqt::SAMPLE_RATE;
 pub struct Report {
     pub version: u32,
     pub audio: AudioInfo,
-    pub rhythm: Rhythm,
     pub segments: Vec<ReportSegment>,
     /// One entry per distinct chord in the song, in order of first appearance.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -173,6 +173,9 @@ pub struct ChordDiagram {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bass: Option<u8>,
     /// Capo the fret numbers are relative to.
+    ///
+    /// The shape sounds `root + capo`: at capo 2 the chart writes C# and the
+    /// fingers make D#.
     pub capo: u8,
     pub voicings: Vec<Voicing>,
 }
@@ -230,7 +233,6 @@ impl Analysis {
                 sample_rate: self.sample_rate,
                 channels: None,
             },
-            rhythm: self.rhythm.clone(),
             diagrams: diagrams_for(&segments, 0, DIAGRAM_LIMIT),
             segments,
             diagnostics: Some(Diagnostics {
@@ -249,6 +251,11 @@ impl Analysis {
 ///
 /// Deduplicating keeps the JSON small: a four-chord song carries four
 /// diagrams, not one per segment.
+///
+/// The voicing is the shape a player fingers **at** `capo`, so its frets are
+/// relative to the capo (0 = the capo fret) and its sounding pitches are the
+/// segment's root plus `capo`. That is the chord chart's own convention: with a
+/// capo at 3 the chart writes A and the shape sounds C.
 pub fn diagrams_for(segments: &[ReportSegment], capo: u8, limit: usize) -> Vec<ChordDiagram> {
     let mut diagrams: Vec<ChordDiagram> = Vec::new();
 
@@ -263,10 +270,11 @@ pub fn diagrams_for(segments: &[ReportSegment], capo: u8, limit: usize) -> Vec<C
             continue;
         }
 
+        // Capo 0 in the query: the shape is searched as fingered from the capo,
+        // so `pitches(capo)` lands on the sounding chord, `root + capo`.
         let voicings = voicings(
             &Query::new(segment.root, segment.chord_type.intervals())
                 .with_bass(segment.bass)
-                .with_capo(capo)
                 .with_limit(limit),
         );
         diagrams.push(ChordDiagram {
@@ -408,9 +416,6 @@ impl Engine {
             timings.total_ms = millis(started);
             return Ok(Analysis {
                 chords: Vec::new(),
-                // No changes to infer from, and no bars to draw: the fallback
-                // grid still names 4/4 at 120 BPM so the UI has a meter.
-                rhythm: infer(&[], 0.0),
                 tuning: 0.0,
                 tuning_bin: 50,
                 frames: 0,
@@ -451,31 +456,13 @@ impl Engine {
 
         let chords = postprocess(raw, &self.dict);
 
-        // 6. Bar grid from the chord change times. The decoder knows when a
-        //    chord starts, not which beat that is; the rhythm layer supplies
-        //    tempo, meter and the downbeat phase from those times alone.
-        let stage = Instant::now();
-        let mut chords = chords;
-        let rhythm = {
-            let changes: Vec<Change<'_>> = chords
-                .iter()
-                .filter(|segment| !segment.is_no_chord)
-                .map(|segment| Change {
-                    time_seconds: segment.start_time,
-                    name: segment.name.as_str(),
-                })
-                .collect();
-            infer(&changes, duration_seconds)
-        };
-        // 7. Notate: the chart's change times are the bar builder's change
-        //    times, so a chord cannot end 20 ms into the next bar.
-        notate_segments(&mut chords, &rhythm);
-        timings.rhythm_ms = millis(stage);
+        // No bar grid: the decoder already reports when each chord starts and
+        // ends, and that is the whole chart. Guessing a meter and a tempo from
+        // those change times only added a way to be wrong.
         timings.total_ms = millis(started);
 
         Ok(Analysis {
             chords,
-            rhythm,
             tuning: tuning.tuning,
             tuning_bin: tuning.bin_index,
             frames: cqt.frames,
@@ -563,48 +550,6 @@ fn postprocess(raw: Vec<RawSegment>, dict: &Dictionary) -> Vec<ChordSegment> {
         .collect()
 }
 
-/// Move the change times onto the beat grid, exactly as the bar builder does.
-///
-/// The decoder reports when a chord starts, not which beat that is, and its
-/// times carry 20..80 ms of jitter. Left alone, a change 40 ms after a bar line
-/// appears as a sliver at the end of one bar *and* at the start of the next, so
-/// a bar that holds two chords is drawn with four. Snapping here keeps
-/// `segments` and `rhythm.bars` describing the same performance, which is what
-/// the app intersects to draw the chart.
-///
-/// Times are notation, not measurement: the frames stay as the decoder saw
-/// them and are only re-derived to the nearest frame, so nothing downstream
-/// reads a time that is off the grid.
-fn notate_segments(segments: &mut [ChordSegment], rhythm: &Rhythm) {
-    let mut previous = f64::NEG_INFINITY;
-    for segment in segments.iter_mut() {
-        let snapped = rhythm.snap_time(segment.start_time);
-        let start = if snapped > previous + 1e-9 {
-            snapped
-        } else {
-            // Two changes would share a line; the later one moves to the next.
-            rhythm.next_beat_after(previous).max(segment.start_time)
-        };
-        segment.start_time = start.max(0.0);
-        previous = segment.start_time;
-    }
-
-    for index in 0..segments.len() {
-        let end = segments
-            .get(index + 1)
-            .map(|next| next.start_time)
-            .unwrap_or(segments[index].end_time);
-        segments[index].end_time = end;
-        segments[index].start_frame = frame_at(segments[index].start_time);
-        segments[index].end_frame = frame_at(end);
-    }
-}
-
-/// The frame a notated time falls in, rounded to the nearest one.
-fn frame_at(seconds: f64) -> usize {
-    (seconds / ct_cqt::FRAME_SECONDS).round().max(0.0) as usize
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -661,53 +606,47 @@ mod tests {
     }
 
     #[test]
-    fn times_follow_the_notated_grid() {
+    fn times_are_exactly_the_frame_boundaries() {
         let Some(mut engine) = engine() else { return };
         let analysis = engine.analyze_pcm(&tone(330.0, 1.0), SAMPLE_RATE).unwrap();
         for chord in &analysis.chords {
-            // Times are notation, so they are not frame-quantised any more;
-            // each frame index is the nearest one.
-            let start = chord.start_frame as f64 * ct_cqt::FRAME_SECONDS;
-            let end = chord.end_frame as f64 * ct_cqt::FRAME_SECONDS;
-            assert!((chord.start_time - start).abs() <= 0.5 * ct_cqt::FRAME_SECONDS + 1e-12);
-            assert!((chord.end_time - end).abs() <= 0.5 * ct_cqt::FRAME_SECONDS + 1e-12);
+            // No notation step any more: a time is its frame index times the
+            // frame length, nothing else. That is what makes the chart honest
+            // about its own resolution.
+            assert_eq!(
+                chord.start_time,
+                chord.start_frame as f64 * ct_cqt::FRAME_SECONDS
+            );
+            assert_eq!(
+                chord.end_time,
+                chord.end_frame as f64 * ct_cqt::FRAME_SECONDS
+            );
         }
         assert!(analysis.analyzed_seconds > 0.0);
         assert!(analysis.duration_seconds > 0.0);
     }
 
     #[test]
-    fn notation_pulls_a_late_change_onto_the_bar_line() {
-        // 4/4 at 120 BPM: beat lines every 0.5 s, bar lines every 2 s. These
-        // are the change times the decoder really produced for a song whose
-        // chords change on every half bar.
-        let rhythm = Rhythm {
-            meter: ct_rhythm::Meter::FourFour,
-            tempo_bpm: 120.0,
-            beat_seconds: 0.5,
-            bar_seconds: 2.0,
-            first_downbeat_seconds: 0.0,
-            beat_fit: 1.0,
-            bar_fit: 1.0,
-            bars: Vec::new(),
+    fn a_change_is_never_moved_off_its_frame() {
+        // The decoder puts changes wherever the audio says. A late change
+        // stays late: 1.045 s is not nudged to a beat or a bar line.
+        let analysis = Analysis {
+            chords: vec![chord(0.0, 1.045, "C:maj"), chord(1.045, 3.971, "G:maj")],
+            tuning: 0.0,
+            tuning_bin: 50,
+            frames: 171,
+            frame_seconds: ct_cqt::FRAME_SECONDS,
+            duration_seconds: 4.0,
+            analyzed_seconds: 4.0,
+            sample_rate: SAMPLE_RATE,
+            timings: Timings::default(),
         };
-        let mut segments = vec![
-            chord(0.0, 1.045, "C:maj"),
-            chord(1.045, 2.020, "G:maj"),
-            chord(2.020, 2.926, "A:min/b3"),
-            chord(2.926, 3.971, "F:maj"),
-        ];
+        let report = analysis.report();
 
-        notate_segments(&mut segments, &rhythm);
-
-        let starts: Vec<f64> = segments.iter().map(|s| s.start_time).collect();
-        assert_eq!(starts, vec![0.0, 1.0, 2.0, 3.0]);
-        // Each segment now ends where the next one starts, so a bar can never
-        // contain a two-millisecond fragment of the previous chord.
-        for pair in segments.windows(2) {
-            assert_eq!(pair[0].end_time, pair[1].start_time);
-        }
-        assert_eq!(segments.last().unwrap().end_time, 3.971);
+        assert_eq!(report.segments.len(), 2);
+        assert!((report.segments[0].end_sec - 1.045).abs() < 1e-12);
+        assert!((report.segments[1].start_sec - 1.045).abs() < 1e-12);
+        assert!((report.segments[1].end_sec - 3.971).abs() < 1e-12);
     }
 
     fn chord(start: f64, end: f64, name: &str) -> ChordSegment {
@@ -753,81 +692,39 @@ mod tests {
     }
 
     #[test]
-    fn silence_still_names_a_meter_but_has_no_bars() {
+    fn silence_has_no_chords_and_no_grid() {
         let Some(mut engine) = engine() else { return };
         let analysis = engine
             .analyze_pcm(&vec![0.0f32; SAMPLE_RATE as usize], SAMPLE_RATE)
             .unwrap();
 
-        assert_eq!(analysis.rhythm.meter.label(), "4/4");
-        assert!(analysis.rhythm.bars.is_empty());
-        assert!(analysis.rhythm.tempo_bpm > 0.0);
-        assert_eq!(analysis.timings.rhythm_ms, 0.0);
+        assert!(analysis.chords.is_empty());
+        // Nothing was invented to fill the gap: no meter, no tempo, no bars.
+        let report = analysis.report();
+        assert!(report.segments.is_empty());
     }
 
     #[test]
-    fn bars_tile_the_audio_duration() {
+    fn a_silent_song_reports_an_empty_segment_list() {
         let Some(mut engine) = engine() else { return };
-        let analysis = engine.analyze_pcm(&tone(440.0, 3.0), SAMPLE_RATE).unwrap();
-        let bars = &analysis.rhythm.bars;
-
-        assert!(!bars.is_empty(), "no bars for {:?}", analysis.rhythm);
-        assert_eq!(bars[0].start_seconds, 0.0);
-        for pair in bars.windows(2) {
-            assert!((pair[0].end_seconds - pair[1].start_seconds).abs() < 1e-9);
-        }
-        assert!(
-            (bars.last().unwrap().end_seconds - analysis.duration_seconds).abs() < 1e-6,
-            "bars end at {} s, audio is {} s",
-            bars.last().unwrap().end_seconds,
-            analysis.duration_seconds
-        );
-    }
-
-    #[test]
-    fn bars_hold_exactly_the_segments_that_fall_inside_them() {
-        let Some(mut engine) = engine() else { return };
-        let analysis = engine.analyze_pcm(&tone(440.0, 3.0), SAMPLE_RATE).unwrap();
+        let analysis = engine
+            .analyze_pcm(&vec![0.0f32; SAMPLE_RATE as usize], SAMPLE_RATE)
+            .unwrap();
         let report = analysis.report();
 
-        for bar in &report.rhythm.bars {
-            let expected: Vec<(&str, f64, f64)> = report
-                .segments
-                .iter()
-                // A bar's list names the chords that sound in it; the no-chord
-                // sentinel is silence, and the chart draws that as N.C. from
-                // the segments themselves.
-                .filter(|segment| segment.chord_type != ChordType::NoChord)
-                .filter_map(|segment| {
-                    let from = segment.start_sec.max(bar.start_seconds);
-                    let to = segment.end_sec.min(bar.end_seconds);
-                    (to > from + 1e-9).then_some((segment.raw_label.as_str(), from, to))
-                })
-                .collect();
-
-            assert_eq!(
-                bar.chords.len(),
-                expected.len(),
-                "bar {} holds {} chords, the segments say {}",
-                bar.index,
-                bar.chords.len(),
-                expected.len()
-            );
-            for (actual, want) in bar.chords.iter().zip(&expected) {
-                assert_eq!(actual.name, want.0);
-                assert!((actual.start_seconds - want.1).abs() < 1e-9);
-                assert!((actual.end_seconds - want.2).abs() < 1e-9);
-            }
-        }
+        assert!(report.segments.is_empty());
+        assert_eq!(report.version, SCHEMA_VERSION);
     }
 
+
     #[test]
-    fn the_report_follows_schema_v2() {
+    fn the_report_follows_schema_v3() {
         let Some(mut engine) = engine() else { return };
         let analysis = engine.analyze_pcm(&tone(440.0, 2.0), SAMPLE_RATE).unwrap();
         let report = analysis.report();
 
         assert_eq!(report.version, SCHEMA_VERSION);
+        assert_eq!(SCHEMA_VERSION, 3);
         assert_eq!(report.audio.sample_rate, SAMPLE_RATE);
         assert!((report.audio.duration_sec - analysis.duration_seconds).abs() < 1e-12);
         assert_eq!(report.segments.len(), analysis.chords.len());
@@ -864,15 +761,15 @@ mod tests {
         let analysis = engine.analyze_pcm(&tone(440.0, 2.0), SAMPLE_RATE).unwrap();
         let json = serde_json::to_value(analysis.report()).unwrap();
 
-        for key in ["version", "audio", "rhythm", "segments", "diagnostics"] {
+        for key in ["version", "audio", "segments", "diagnostics"] {
             assert!(json.get(key).is_some(), "missing {key}");
         }
-        assert_eq!(json["version"], 2);
+        // The bar grid is gone: a v3 report has no rhythm key at all.
+        assert!(json.get("rhythm").is_none(), "rhythm must not be emitted");
+        assert_eq!(json["version"], 3);
         assert!(json["audio"].get("durationSec").is_some());
         assert!(json["audio"].get("sampleRate").is_some());
-        assert!(json["rhythm"].get("tempoBpm").is_some());
-        assert!(json["rhythm"].get("barSeconds").is_some());
-        assert!(json["rhythm"].get("firstDownbeatSec").is_some());
+        assert!(json["diagnostics"]["timings"].get("rhythmMs").is_none());
 
         let first = &json["segments"][0];
         for key in ["startSec", "endSec", "root", "type", "rawLabel", "typeSource"] {
@@ -880,19 +777,6 @@ mod tests {
         }
         assert!(first["type"].is_string());
         assert!(first["typeSource"].is_string());
-    }
-
-    #[test]
-    fn a_silent_song_reports_an_empty_segment_list() {
-        let Some(mut engine) = engine() else { return };
-        let analysis = engine
-            .analyze_pcm(&vec![0.0f32; SAMPLE_RATE as usize], SAMPLE_RATE)
-            .unwrap();
-        let report = analysis.report();
-
-        assert!(report.segments.is_empty());
-        assert!(report.rhythm.bars.is_empty());
-        assert_eq!(report.version, SCHEMA_VERSION);
     }
 
     /// A dictionary holding one entry per shape the model can produce, taken

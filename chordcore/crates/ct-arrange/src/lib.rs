@@ -5,29 +5,42 @@
 //! in two: `ct-engine` produces a [`Report`] once per song, and this crate
 //! derives a display version of it in microseconds.
 //!
-//! Three independent controls, matching the original app:
+//! Three independent controls, matching how a chord chart is used with a
+//! guitar:
 //!
-//! * **Transpose** (`-7..=0`) shifts every root and slash bass down. It changes
-//!   what is written, which is what playing along in another key needs.
-//! * **Capo** (`0..=7`) leaves the chord names alone and only changes the
-//!   fingering: the same C major is drawn as an A shape at capo 3.
+//! * **Transpose** (`-6..=6`) moves every chord, up or down. It changes what is
+//!   written, and the app also shifts the audio by the same amount, so the
+//!   chart and the recording stay in the same key.
+//! * **Capo** (`0..=7`) moves the chord names the other way. A capo clamps the
+//!   strings at fret N, so a player who shapes a C sounds a D at capo 2; the
+//!   chart says D and the shape drawn is C. The audio is untouched, because the
+//!   player's own capo already does the transposing.
 //! * **Simplify** collapses every type to `Maj` or `min`, the app's "easy"
 //!   chord mode.
 //!
-//! Guitar diagrams are recomputed because they depend on the capo; the chord
-//! names are not, because they do not.
+//! The displayed chord is therefore
+//!
+//! ```text
+//! displayed = original root + transpose - capo
+//! ```
+//!
+//! and the guitar shape is drawn for that displayed name at the chosen capo, so
+//! shape plus capo always sounds the original root plus transpose.
 
 use ct_engine::{diagrams_for, Report, ReportSegment, DIAGRAM_LIMIT};
 use ct_guitar::MAX_CAPO;
 use ct_taxonomy::ChordType;
 
 /// Smallest transpose the app offers.
-pub const MIN_TRANSPOSE: i8 = -7;
+pub const MIN_TRANSPOSE: i8 = -6;
+
+/// Largest transpose the app offers.
+pub const MAX_TRANSPOSE: i8 = 6;
 
 /// Errors from an arrangement request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArrangeError {
-    /// Transpose outside `-7..=0`.
+    /// Transpose outside `-6..=6`.
     Transpose(i8),
     /// Capo outside `0..=7`.
     Capo(u8),
@@ -37,7 +50,7 @@ impl std::fmt::Display for ArrangeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ArrangeError::Transpose(t) => {
-                write!(f, "transpose {t} is outside {MIN_TRANSPOSE}..=0")
+                write!(f, "transpose {t} is outside {MIN_TRANSPOSE}..={MAX_TRANSPOSE}")
             }
             ArrangeError::Capo(c) => write!(f, "capo {c} is outside 0..={MAX_CAPO}"),
         }
@@ -49,9 +62,9 @@ impl std::error::Error for ArrangeError {}
 /// How to present a song.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Arrangement {
-    /// Semitones to lower every chord by, `-7..=0`.
+    /// Semitones to move every chord by, `-6..=6`.
     pub transpose: i8,
-    /// Capo fret the diagrams are drawn for, `0..=7`.
+    /// Capo fret, `0..=7`. Moves the chord names down and the shapes up.
     pub capo: u8,
     /// Collapse every chord to `Maj` or `min`.
     pub simplify: bool,
@@ -79,13 +92,21 @@ impl Default for Arrangement {
 impl Arrangement {
     /// Validate the ranges before doing any work.
     pub fn validate(&self) -> Result<(), ArrangeError> {
-        if !(MIN_TRANSPOSE..=0).contains(&self.transpose) {
+        if !(MIN_TRANSPOSE..=MAX_TRANSPOSE).contains(&self.transpose) {
             return Err(ArrangeError::Transpose(self.transpose));
         }
         if self.capo > MAX_CAPO {
             return Err(ArrangeError::Capo(self.capo));
         }
         Ok(())
+    }
+
+    /// Semitones added to every root to get the displayed name.
+    ///
+    /// Transpose moves the song; the capo moves the chart the other way, back
+    /// towards the shapes the player actually fingers.
+    pub fn display_offset(&self) -> i8 {
+        self.transpose - self.capo as i8
     }
 }
 
@@ -114,9 +135,8 @@ pub fn simplify(chord_type: ChordType) -> ChordType {
 
 /// Apply the arrangement to a report.
 ///
-/// The result keeps `version`, `audio`, `rhythm` and `diagnostics` untouched:
-/// transposing a chart does not change how long the song is or where its bars
-/// fall.
+/// The result keeps `version`, `audio` and `diagnostics` untouched: moving a
+/// chart to another key does not change how long the song is.
 pub fn arrange(report: &Report, arrangement: &Arrangement) -> Result<Report, ArrangeError> {
     arrangement.validate()?;
 
@@ -127,6 +147,8 @@ pub fn arrange(report: &Report, arrangement: &Arrangement) -> Result<Report, Arr
         .collect();
 
     let diagrams = if arrangement.diagrams {
+        // The shape is drawn for the displayed name at the capo, so shape plus
+        // capo sounds exactly the transposed root.
         diagrams_for(&segments, arrangement.capo, DIAGRAM_LIMIT)
     } else {
         Vec::new()
@@ -135,7 +157,6 @@ pub fn arrange(report: &Report, arrangement: &Arrangement) -> Result<Report, Arr
     Ok(Report {
         version: report.version,
         audio: report.audio.clone(),
-        rhythm: report.rhythm.clone(),
         segments,
         diagrams,
         diagnostics: report.diagnostics.clone(),
@@ -148,10 +169,11 @@ fn shift(segment: &ReportSegment, arrangement: &Arrangement) -> ReportSegment {
         return segment.clone();
     }
 
-    let root = transpose_pitch(segment.root, arrangement.transpose);
+    let offset = arrangement.display_offset();
+    let root = transpose_pitch(segment.root, offset);
     let bass = segment
         .bass
-        .map(|bass| transpose_pitch(bass, arrangement.transpose))
+        .map(|bass| transpose_pitch(bass, offset))
         .filter(|bass| arrangement.on_bass && Some(*bass) != Some(root));
 
     ReportSegment {
@@ -180,7 +202,6 @@ fn transpose_pitch(pitch: u8, semitones: i8) -> u8 {
 mod tests {
     use super::*;
     use ct_engine::{AudioInfo, Diagnostics, Timings};
-    use ct_rhythm::{Bar, BarChord, Meter, Rhythm};
     use ct_taxonomy::TypeSource;
     fn segment(root: u8, chord_type: ChordType, bass: Option<u8>, label: &str) -> ReportSegment {
         ReportSegment {
@@ -197,32 +218,11 @@ mod tests {
     fn report(segments: Vec<ReportSegment>) -> Report {
         let diagrams = diagrams_for(&segments, 0, DIAGRAM_LIMIT);
         Report {
-            version: 2,
+            version: 3,
             audio: AudioInfo {
                 duration_sec: 4.0,
                 sample_rate: 22_050,
                 channels: Some(1),
-            },
-            rhythm: Rhythm {
-                meter: Meter::FourFour,
-                tempo_bpm: 120.0,
-                beat_seconds: 0.5,
-                bar_seconds: 2.0,
-                first_downbeat_seconds: 0.0,
-                beat_fit: 1.0,
-                bar_fit: 1.0,
-                bars: vec![Bar {
-                    index: 0,
-                    start_seconds: 0.0,
-                    end_seconds: 2.0,
-                    chords: vec![BarChord {
-                        name: "C:maj".into(),
-                        start_seconds: 0.0,
-                        end_seconds: 2.0,
-                        share: 1.0,
-                    }],
-                    primary: Some("C:maj".into()),
-                }],
             },
             diagrams,
             segments,
@@ -280,31 +280,61 @@ mod tests {
         let arranged = arrange(
             &simple(),
             &Arrangement {
-                transpose: -7,
+                transpose: -6,
                 ..Arrangement::default()
             },
         )
         .expect("valid");
-        assert_eq!(arranged.segments[0].root, 5, "C down seven is F");
-        assert_eq!(arranged.segments[1].root, 2, "A down seven is D");
+        assert_eq!(arranged.segments[0].root, 6, "C down six is F#");
+        assert_eq!(arranged.segments[1].root, 3, "A down six is Eb");
+    }
+
+    #[test]
+    fn transpose_raises_as_well_as_lowers() {
+        let arranged = arrange(
+            &simple(),
+            &Arrangement {
+                transpose: 2,
+                ..Arrangement::default()
+            },
+        )
+        .expect("valid");
+
+        assert_eq!(arranged.segments[0].root, 2, "C up two is D");
+        assert_eq!(arranged.segments[1].root, 11, "A up two is B");
+        assert_eq!(arranged.segments[1].bass, Some(2), "C up two is D");
+    }
+
+    #[test]
+    fn transpose_wraps_above_eleven() {
+        let arranged = arrange(
+            &simple(),
+            &Arrangement {
+                transpose: 6,
+                ..Arrangement::default()
+            },
+        )
+        .expect("valid");
+        assert_eq!(arranged.segments[0].root, 6, "C up six is F#");
+        assert_eq!(arranged.segments[1].root, 3, "A up six is Eb");
     }
 
     #[test]
     fn a_slash_bass_moves_with_the_root() {
-        // C/G down seven is F/C: the interval between root and bass is a
+        // C/G down six is F#/C#: the interval between root and bass is a
         // property of the chord, so it survives the transpose.
         let report = report(vec![segment(0, ChordType::Maj, Some(7), "C:maj/5")]);
         let arranged = arrange(
             &report,
             &Arrangement {
-                transpose: -7,
+                transpose: -6,
                 ..Arrangement::default()
             },
         )
         .expect("valid");
 
-        assert_eq!(arranged.segments[0].root, 5);
-        assert_eq!(arranged.segments[0].bass, Some(0));
+        assert_eq!(arranged.segments[0].root, 6);
+        assert_eq!(arranged.segments[0].bass, Some(1));
     }
 
     #[test]
@@ -358,7 +388,7 @@ mod tests {
     }
 
     #[test]
-    fn the_capo_changes_the_diagram_not_the_chord() {
+    fn the_capo_moves_the_chord_names_down() {
         let original = arrange(&simple(), &Arrangement::default()).expect("valid");
         let capoed = arrange(
             &simple(),
@@ -369,19 +399,60 @@ mod tests {
         )
         .expect("valid");
 
-        assert_eq!(capoed.segments[0].root, original.segments[0].root);
+        // A song that sounds C is written A at capo 3: the player shapes A and
+        // the capo lifts it back to C. The type is untouched.
+        assert_eq!(capoed.segments[0].root, 9, "C written at capo 3 is A");
         assert_eq!(capoed.segments[0].chord_type, original.segments[0].chord_type);
+        assert_eq!(capoed.segments[1].root, 6, "A written at capo 3 is F#");
         assert_eq!(capoed.diagrams[0].capo, 3);
-        assert_ne!(
-            capoed.diagrams[0].voicings[0].frets,
-            original.diagrams[0].voicings[0].frets
-        );
 
-        // The capoed shape still sounds C major.
+        // Shape plus capo sounds exactly what the recording plays.
         let frets = capoed.diagrams[0].voicings[0];
-        let pitches: std::collections::BTreeSet<u8> =
-            frets.pitches(3).into_iter().collect();
+        let pitches: std::collections::BTreeSet<u8> = frets.pitches(3).into_iter().collect();
         assert_eq!(pitches, std::collections::BTreeSet::from([0, 4, 7]));
+    }
+
+    #[test]
+    fn transpose_and_capo_add_up() {
+        // Original Dm, transpose -2, capo 5: the audio plays Cm, the chart
+        // writes G, and the player fingers a G minor shape at the fifth fret.
+        let report = report(vec![segment(2, ChordType::Min, None, "D:min")]);
+        let arranged = arrange(
+            &report,
+            &Arrangement {
+                transpose: -2,
+                capo: 5,
+                ..Arrangement::default()
+            },
+        )
+        .expect("valid");
+
+        assert_eq!(arranged.segments[0].root, 7, "2 - 2 - 5 wraps to 7");
+        assert_eq!(arranged.segments[0].chord_type, ChordType::Min);
+        assert_eq!(arranged.diagrams[0].capo, 5);
+
+        let frets = arranged.diagrams[0].voicings[0];
+        let pitches: std::collections::BTreeSet<u8> = frets.pitches(5).into_iter().collect();
+        assert_eq!(
+            pitches,
+            std::collections::BTreeSet::from([0, 3, 7]),
+            "G minor at capo 5 sounds C minor, which is D minor down two"
+        );
+    }
+
+    #[test]
+    fn a_capo_without_a_transpose_still_moves_the_names() {
+        let arranged = arrange(
+            &simple(),
+            &Arrangement {
+                capo: 2,
+                ..Arrangement::default()
+            },
+        )
+        .expect("valid");
+
+        assert_eq!(arranged.segments[0].root, 10, "C written at capo 2 is Bb");
+        assert_eq!(Arrangement { capo: 2, ..Arrangement::default() }.display_offset(), -2);
     }
 
     #[test]
@@ -423,7 +494,8 @@ mod tests {
         let arranged = arrange(
             &report,
             &Arrangement {
-                transpose: -7,
+                transpose: -6,
+                capo: 7,
                 simplify: true,
                 on_bass: false,
                 ..Arrangement::default()
@@ -439,7 +511,7 @@ mod tests {
     #[test]
     fn out_of_range_options_are_rejected() {
         let report = simple();
-        for transpose in [-8i8, 1, 5] {
+        for transpose in [-7i8, 7, -128] {
             let arrangement = Arrangement {
                 transpose,
                 ..Arrangement::default()
@@ -448,6 +520,14 @@ mod tests {
                 arrange(&report, &arrangement).unwrap_err(),
                 ArrangeError::Transpose(transpose)
             );
+        }
+        // Both ends of the range are accepted.
+        for transpose in [MIN_TRANSPOSE, 0, MAX_TRANSPOSE] {
+            let arrangement = Arrangement {
+                transpose,
+                ..Arrangement::default()
+            };
+            assert!(arrange(&report, &arrangement).is_ok(), "transpose {transpose}");
         }
         let arrangement = Arrangement {
             capo: 8,
@@ -460,7 +540,7 @@ mod tests {
     }
 
     #[test]
-    fn arrangement_does_not_touch_the_rhythm() {
+    fn the_arrangement_keeps_the_audio_and_the_timeline() {
         let original = simple();
         let arranged = arrange(
             &original,
@@ -472,10 +552,13 @@ mod tests {
         )
         .expect("valid");
 
-        assert_eq!(
-            serde_json::to_value(&arranged.rhythm).unwrap(),
-            serde_json::to_value(&original.rhythm).unwrap()
-        );
         assert_eq!(arranged.audio.duration_sec, original.audio.duration_sec);
+        assert_eq!(arranged.version, original.version);
+        for (before, after) in original.segments.iter().zip(&arranged.segments) {
+            assert_eq!(before.start_sec, after.start_sec);
+            assert_eq!(before.end_sec, after.end_sec);
+            // The audit trail keeps the model's own output.
+            assert_eq!(before.raw_label, after.raw_label);
+        }
     }
 }
