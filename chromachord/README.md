@@ -83,7 +83,8 @@ dan transpose pada hasil R8.
 
 Sesudah build `-PminifyDebug`, jalankan `clean` sebelum `assembleDebug` biasa:
 Gradle tidak membuang dex hasil R8, sehingga APK debug bisa tetap 82 MB padahal
-isinya 72 MB. Build dari keadaan bersih deterministik.
+isinya 72 MB. Itu sisa keluaran build, bukan build yang tidak stabil — soal
+reproduksibilitas artefak rilis ada di bagian tersendiri di bawah.
 
 ### Ikon
 
@@ -156,13 +157,48 @@ set".
 APK rilis memakai skema tanda tangan v2. v1 dilaporkan `false` dan itu memang
 benar: `minSdk 30` tidak pernah membaca v1.
 
+### Reproduksibilitas
+
+Dua build dari commit yang sama menghasilkan isi aplikasi yang identik, tetapi
+berkas APK-nya tidak identik byte per byte:
+
+| Artefak | Build ulang di commit yang sama |
+| --- | --- |
+| AAB | identik byte per byte |
+| APK | isi dan tanda tangan v2 identik; blok *source stamp* berbeda |
+
+APK yang ditandatangani AGP memuat blok tambahan `0x504b4453` (*source stamp*).
+Isi blok itu berubah seluruhnya di setiap build — hanya 5 byte awalan dan 4 byte
+akhir yang tetap — jadi SHA-256 berkasnya berganti walaupun isinya sama. Bukan
+tanda tangan aplikasinya yang berubah: blok v2 (`0x7109871a`) identik di kedua
+build.
+
+Isi APK terbukti sama dengan membandingkan entri zip-nya: dari 305 entri, satu
+yang berbeda adalah `META-INF/version-control-info.textproto`, dan itu pun hanya
+kalau commit-nya berbeda — berkas itu merekam revisi git yang dipakai saat build.
+
+Kalau perlu APK yang benar-benar bisa direproduksi, tanda tangani ulang hasil
+build dengan `apksigner` langsung. Ia tidak menambahkan source stamp, dan dua
+kali tanda tangan atas berkas yang sama menghasilkan SHA-256 yang sama:
+
+```powershell
+$env:JAVA_HOME = "C:\Users\Arma Rizki\.jdks\jbr-21.0.11"
+$bt = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0"
+& "$bt\apksigner.bat" sign --ks chromachord-upload.jks --ks-key-alias chromachord `
+  chromachord\build\outputs\apk\release\chromachord-release.apk
+```
+
+Hasilnya memakai v2 + v3 (AGP hanya v2) dengan sertifikat yang sama, jadi Play
+menerimanya. APK di `dist/` adalah hasil build AGP, bukan hasil tanda tangan
+ulang.
+
 ### Artefak rilis
 
 | Berkas | Isi |
 | --- | --- |
 | `dist/ChromaChord-1.0.0-release.apk` | 26,2 MB, arm64-v8a saja, bertanda tangan |
 | `dist/ChromaChord-1.0.0-release.aab` | 27,0 MB, untuk Play Store |
-| `dist/mapping-1.0.0/mapping.txt` | peta deobfuscation untuk crash report R8 |
+| `dist/mapping.txt` | peta deobfuscation untuk crash report R8 |
 
 `mapping.txt` harus diunggah bersama setiap AAB; tanpanya stack trace rilis
 hanya berisi nama kelas hasil obfuscation.

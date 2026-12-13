@@ -151,6 +151,15 @@ Fixture yang dikecualikan itu dibuat dengan `cargo run -p ct-cli --example
 synth`; `cargo test --workspace` tidak membutuhkannya, jadi clone baru tetap
 bisa menjalankan 142 tes Rust.
 
+Dua commit pertama: `75bbabc` menyimpan keadaan 1.0.0 apa adanya, dan `8594a71`
+memindahkan seluruh teks antarmuka ke `strings.xml`. Teksnya tidak berubah, jadi
+keduanya bisa dipakai sebagai titik balik.
+
+APK yang dibangun mencatat commit asalnya di
+`META-INF/version-control-info.textproto`; itulah cara memastikan biner di
+`dist/` berasal dari revisi yang dimaksud. Artefak di `dist/` sekarang dibangun
+dari `8594a71`.
+
 ## Catatan hukum
 
 Hasil decompile milik Yamaha dan hanya untuk riset/pembelajaran pribadi —
