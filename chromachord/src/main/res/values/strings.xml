@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Every user-visible string in the app.
+
+  Indonesian is the default locale, so this file is the source of truth. A
+  translation is a new values-xx/strings.xml, not a code change; that is the
+  whole point of moving these out of the composables.
+
+  Strings that embed a value take positional arguments (%1$s, %1$d, %2$.0f) so a
+  translator can move the value anywhere in the sentence without the call site
+  changing. Chord names, bar numbers and the `—` placeholder are data, not UI
+  text, and stay in code.
+
+  PluralsCandidate is suppressed on the four strings lint flags: Indonesian has
+  no plural inflection on a counted noun ("1 birama", "3 birama"), so a plurals
+  resource would hold one identical form. If a language that does inflect is
+  added, convert those four to <plurals> at that point.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <string name="app_name">ChromaChord</string>
+
+    <!-- Glyphs, not words: never translated, only swapped if a font lacks them. -->
+    <string name="glyph_music_note" translatable="false">♪</string>
+    <string name="placeholder_dash" translatable="false">—</string>
+
+    <!-- Library screen -->
+    <string name="library_tagline">Chord chart dari audio</string>
+    <string name="action_add">Tambah</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_pick_song">Pilih lagu</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_retry">Coba lagi</string>
+    <string name="action_reanalyze">Analisis ulang</string>
+    <string name="untitled_song">Lagu</string>
+
+    <string name="empty_title">Belum ada lagu</string>
+    <string name="empty_body">Tambahkan berkas audio dari penyimpanan. Analisis berjalan di perangkat ini; tidak ada yang diunggah.</string>
+    <string name="preview_ready">Siap dianalisis</string>
+    <string name="preview_unanalysed">Belum dianalisis · %1$s</string>
+
+    <string name="licenses_title">Lisensi</string>
+    <string name="licenses_unreadable">Teks lisensi tidak dapat dibaca.</string>
+
+    <!-- Content descriptions: read by TalkBack, never drawn. -->
+    <string name="cd_licenses">Lisensi</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_display">Tampilan</string>
+    <string name="cd_play">Putar</string>
+    <string name="cd_delete_song">Hapus %1$s</string>
+
+    <!-- Song screen -->
+    <string name="subtitle_meter_tempo_bars" tools:ignore="PluralsCandidate">%1$s · %2$.0f BPM · %3$d birama</string>
+    <string name="bar_of_total" tools:ignore="PluralsCandidate">Birama %1$d dari %2$d</string>
+    <string name="nearest_estimate">Perkiraan terdekat dari %1$s</string>
+    <string name="error_playback">Audio tidak bisa diputar: %1$s</string>
+
+    <!-- Analysis -->
+    <string name="analyzing_title">Menganalisis audio…</string>
+    <string name="analyzing_elapsed" tools:ignore="PluralsCandidate">%1$d detik</string>
+    <string name="analyzing_body">Model berjalan di perangkat ini. Lagu lima menit bisa butuh sekitar satu menit di ponsel.</string>
+    <string name="error_title">Tidak bisa menganalisis</string>
+    <string name="error_song_missing">Lagu tidak ditemukan.</string>
+    <string name="error_cache_corrupt">Cache analisis rusak. Jalankan analisis ulang.</string>
+    <string name="error_analysis_failed">Analisis gagal.</string>
+    <string name="error_out_of_memory">Memori tidak cukup untuk lagu ini. Tutup aplikasi lain lalu coba lagi, atau potong berkasnya dulu. Batas di perangkat ini %1$s.</string>
+    <string name="error_too_long_known">Berkas ini %1$s panjangnya, sedangkan batas di perangkat ini %2$s. Analisis memakai sekitar %3$s MB memori untuk setiap detik audio, jadi berkas yang lebih panjang akan dimatikan sistem. Potong dulu berkasnya, lalu tambahkan lagi.</string>
+    <string name="error_too_long_unknown">Berkas ini lebih panjang dari batas di perangkat ini, %1$s. Analisis memakai sekitar %2$s MB memori untuk setiap detik audio, jadi berkas yang lebih panjang akan dimatikan sistem. Potong dulu berkasnya, lalu tambahkan lagi.</string>
+
+    <!-- Display sheet: transpose, capo, simplification -->
+    <string name="sheet_title">Tampilan</string>
+    <string name="label_transpose">Transpose</string>
+    <string name="transpose_original">Nada asli</string>
+    <string name="transpose_semitones" tools:ignore="PluralsCandidate">%1$d semitone</string>
+    <string name="label_capo">Capo</string>
+    <string name="capo_none">Tanpa</string>
+    <string name="simplify_title">Akor sederhana</string>
+    <string name="simplify_subtitle">Semua akor jadi mayor atau minor</string>
+    <string name="onbass_title">Bass slash</string>
+    <string name="onbass_subtitle">Tampilkan bass, mis. C/E</string>
+
+</resources>

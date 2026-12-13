@@ -90,7 +90,7 @@ Console:
 | --- | --- |
 | `play-icon-512.png` | ikon toko 512 × 512 |
 | `play-feature-graphic-1024x500.png` | feature graphic 1024 × 500 |
-| `screenshots/*.png` | 5 tangkapan layar 1080 × 2400 |
+| `screenshots/*.png` | 5 tangkapan layar 1200 × 2400 |
 | `privacy-policy.md` | kebijakan privasi (perlu di-hosting) |
 | `data-safety.md` | jawaban Data safety + App content |
 
@@ -106,9 +106,19 @@ cd chordcore; cargo test --workspace      # 142 tes Rust
 
 ## Struktur `app/` (hasil decompile)
 
+Folder ini **tidak masuk git**: 121 MB dan 11.689 berkas, semuanya bisa dibuat
+ulang dari APK aslinya. `.gitignore` mengecualikannya, jadi clone baru tidak
+membawanya.
+
 Dibuat dari `Chord+Tracker_2.3.9.0_APKPure.apk` dengan jadx 1.5.7
 (`--export-gradle --export-gradle-type android-app`). Package asli
 `jp.co.yamaha.emi.chordtracker`, 7.995 file `.java`, 1.279 resource.
+
+Untuk membuatnya lagi, taruh APK aslinya di root lalu:
+
+```powershell
+jadx -d app --export-gradle --export-gradle-type android-app "Chord+Tracker_2.3.9.0_APKPure.apk"
+```
 
 Modul ini sengaja **tidak** masuk `settings.gradle`, jadi package, aset, dan
 library aslinya tidak akan pernah terpaket ke aplikasi baru. Isinya tetap ada
@@ -119,6 +129,27 @@ untuk dibaca: logika inti aslinya ada di `libChordTracker.so` dan
 
 Untuk navigasi kode yang lebih nyaman, pakai jadx-gui yang bisa membuka APK
 langsung.
+
+## Versi kontrol
+
+Repo ini di-`git init` pada `main`. Yang dilacak adalah source, biner native,
+model, fixture, docs, dan materi Play Store — sekitar 325 berkas, 95 MB, dengan
+`libonnxruntime.so` x86_64 (42,9 MB) sebagai berkas terbesar.
+
+Yang **tidak** dilacak, karena bisa dibuat ulang atau memang rahasia:
+
+| Path | Alasan |
+| --- | --- |
+| `app/` | hasil decompile, dibuat ulang dengan jadx |
+| `dist/` | APK/AAB hasil build |
+| `build/`, `target/`, `.gradle/` | keluaran build |
+| `keystore.properties`, `*.jks` | kunci tanda tangan |
+| `chordcore/runtime/` | ONNX Runtime untuk CLI desktop, diunduh |
+| `chordcore/fixtures/*.wav`, `*.json` | audio dan golden output sintetis |
+
+Fixture yang dikecualikan itu dibuat dengan `cargo run -p ct-cli --example
+synth`; `cargo test --workspace` tidak membutuhkannya, jadi clone baru tetap
+bisa menjalankan 142 tes Rust.
 
 ## Catatan hukum
 

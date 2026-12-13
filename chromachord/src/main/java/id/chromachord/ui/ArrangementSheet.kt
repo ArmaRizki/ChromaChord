@@ -22,8 +22,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import id.chromachord.R
 import kotlin.math.roundToInt
 
 /** The three display controls, plus a way to redo the analysis. */
@@ -54,13 +56,17 @@ fun ArrangementSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Tampilan", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.sheet_title), style = MaterialTheme.typography.titleLarge)
 
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Transpose", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.label_transpose), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (transpose == 0) "Nada asli" else "$transpose semitone",
+                    if (transpose == 0) {
+                        stringResource(R.string.transpose_original)
+                    } else {
+                        stringResource(R.string.transpose_semitones, transpose)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -72,7 +78,7 @@ fun ArrangementSheet(
                 steps = 6,
             )
 
-            Text("Capo", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.label_capo), style = MaterialTheme.typography.titleSmall)
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -83,21 +89,29 @@ fun ArrangementSheet(
                     FilterChip(
                         selected = capo == fret,
                         onClick = { onCapo(fret) },
-                        label = { Text(if (fret == 0) "Tanpa" else "$fret") },
+                        label = {
+                            Text(
+                                if (fret == 0) {
+                                    stringResource(R.string.capo_none)
+                                } else {
+                                    fret.toString()
+                                },
+                            )
+                        },
                     )
                 }
             }
 
             Spacer(Modifier.height(4.dp))
             ToggleRow(
-                title = "Akor sederhana",
-                subtitle = "Semua akor jadi mayor atau minor",
+                title = stringResource(R.string.simplify_title),
+                subtitle = stringResource(R.string.simplify_subtitle),
                 checked = simplify,
                 onCheckedChange = onSimplify,
             )
             ToggleRow(
-                title = "Bass slash",
-                subtitle = "Tampilkan bass, mis. C/E",
+                title = stringResource(R.string.onbass_title),
+                subtitle = stringResource(R.string.onbass_subtitle),
                 checked = onBass,
                 onCheckedChange = onOnBass,
             )
@@ -110,7 +124,7 @@ fun ArrangementSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Analisis ulang")
+                Text(stringResource(R.string.action_reanalyze))
             }
         }
     }

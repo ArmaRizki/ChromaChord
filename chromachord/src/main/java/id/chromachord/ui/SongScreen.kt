@@ -64,11 +64,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import id.chromachord.R
 import id.chromachord.analysis.AudioBudget
 import id.chromachord.analysis.BarChordView
 import id.chromachord.analysis.Engine
@@ -90,6 +93,10 @@ import java.util.Locale
 @Composable
 fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     val context = LocalContext.current
+    // `resources` rather than `context.getString`: the analysis coroutine runs
+    // off the composition, and lint flags pulling resource values through the
+    // context when a Resources handle is available.
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     var song by remember { mutableStateOf<Song?>(null) }
@@ -143,7 +150,7 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
         val loaded = withContext(Dispatchers.IO) { store.get(songId) }
         song = loaded
         if (loaded == null) {
-            error = "Lagu tidak ditemukan."
+            error = resources.getString(R.string.error_song_missing)
             return@LaunchedEffect
         }
 
@@ -153,7 +160,7 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             val parsed = runCatching { Report.parse(cached) }.getOrNull()
             report = parsed
             if (parsed == null) {
-                error = "Cache analisis rusak. Jalankan analisis ulang."
+                error = resources.getString(R.string.error_cache_corrupt)
             } else {
                 durationSec = parsed.durationSec.toFloat()
             }
@@ -183,15 +190,16 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                 .format(Locale.US, "%.1f", AudioBudget.BYTES_PER_SECOND / 1_000_000.0)
                 .replace('.', ',')
             val limit = formatTime(tooLong.limitSec.toDouble())
-            val head = if (tooLong.durationSec > 0) {
-                "Berkas ini ${formatTime(tooLong.durationSec.toDouble())} panjangnya, " +
-                    "sedangkan batas di perangkat ini $limit."
+            error = if (tooLong.durationSec > 0) {
+                resources.getString(
+                    R.string.error_too_long_known,
+                    formatTime(tooLong.durationSec.toDouble()),
+                    limit,
+                    megabytes,
+                )
             } else {
-                "Berkas ini lebih panjang dari batas di perangkat ini, $limit."
+                resources.getString(R.string.error_too_long_unknown, limit, megabytes)
             }
-            error = "$head Analisis memakai sekitar $megabytes MB memori untuk setiap " +
-                "detik audio, jadi berkas yang lebih panjang akan dimatikan sistem. " +
-                "Potong dulu berkasnya, lalu tambahkan lagi."
 
             // Record the length so the library row stops claiming the file is
             // ready to analyse; it never will be, on this device.
@@ -206,11 +214,12 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             // header, or on a device that shares RAM with something heavy. An
             // `Error` is not caught by `catch (Throwable)` callers expecting an
             // `Exception`, so it is named here rather than left to kill the app.
-            error = "Memori tidak cukup untuk lagu ini. Tutup aplikasi lain lalu " +
-                "coba lagi, atau potong berkasnya dulu. Batas di perangkat ini " +
-                "${formatTime(maxSeconds.toDouble())}."
+            error = resources.getString(
+                R.string.error_out_of_memory,
+                formatTime(maxSeconds.toDouble()),
+            )
         } catch (failure: Throwable) {
-            error = failure.message ?: "Analisis gagal."
+            error = failure.message ?: resources.getString(R.string.error_analysis_failed)
         } finally {
             analyzing = false
         }
@@ -321,14 +330,19 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                 title = {
                     Column {
                         Text(
-                            song?.title ?: "Lagu",
+                            song?.title ?: stringResource(R.string.untitled_song),
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         report?.let {
                             Text(
-                                "${it.meter} · %.0f BPM · ${it.bars.size} birama".format(it.tempoBpm),
+                                stringResource(
+                                    R.string.subtitle_meter_tempo_bars,
+                                    it.meter,
+                                    it.tempoBpm,
+                                    it.bars.size,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -337,13 +351,13 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
                 actions = {
                     if (report != null) {
                         IconButton(onClick = { showSheet = true }) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Tampilan")
+                            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.cd_display))
                         }
                     }
                 },
@@ -455,19 +469,19 @@ private fun CurrentChordCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    segment?.displayName ?: "—",
+                    segment?.displayName ?: stringResource(R.string.placeholder_dash),
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Birama ${barIndex + 1} dari ${report.bars.size}",
+                    stringResource(R.string.bar_of_total, barIndex + 1, report.bars.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (segment != null && segment.typeSource == "nearest") {
                     Text(
-                        "Perkiraan terdekat dari ${segment.rawLabel}",
+                        stringResource(R.string.nearest_estimate, segment.rawLabel),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -523,7 +537,7 @@ private fun ChordChart(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (chords.isEmpty()) {
-                    Text("—", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.placeholder_dash), style = MaterialTheme.typography.titleSmall)
                 } else {
                     for (chord in chords.take(2)) {
                         Text(
@@ -587,7 +601,7 @@ private fun BarList(
                 Column(Modifier.weight(1f)) {
                     if (chords.isEmpty()) {
                         Text(
-                            "—",
+                            stringResource(R.string.placeholder_dash),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -630,11 +644,11 @@ private fun PlayerBar(
                 enabled = prepared,
                 modifier = Modifier.size(44.dp),
             ) {
-                if (playing) PauseGlyph() else Icon(Icons.Filled.PlayArrow, contentDescription = "Putar")
+                if (playing) PauseGlyph() else Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.cd_play))
             }
             if (error != null) {
                 Text(
-                    "Audio tidak bisa diputar: $error",
+                    stringResource(R.string.error_playback, error),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 8.dp),
@@ -698,16 +712,16 @@ private fun AnalysisProgress(elapsed: Int) {
     ) {
         CircularProgressIndicator()
         Spacer(Modifier.height(20.dp))
-        Text("Menganalisis audio…", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.analyzing_title), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
-            "$elapsed detik",
+            stringResource(R.string.analyzing_elapsed, elapsed),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
         Text(
-            "Model berjalan di perangkat ini. Lagu lima menit bisa butuh sekitar satu menit di ponsel.",
+            stringResource(R.string.analyzing_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -722,7 +736,7 @@ private fun ErrorState(message: String, onRetry: () -> Unit, onBack: () -> Unit)
             Modifier.padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Tidak bisa menganalisis", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.error_title), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Text(
                 message,
@@ -732,8 +746,8 @@ private fun ErrorState(message: String, onRetry: () -> Unit, onBack: () -> Unit)
             )
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onRetry) { Text("Coba lagi") }
-                TextButton(onClick = onBack) { Text("Kembali") }
+                Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+                TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
             }
         }
     }

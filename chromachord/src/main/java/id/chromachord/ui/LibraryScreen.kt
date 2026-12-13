@@ -55,12 +55,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import id.chromachord.R
 import id.chromachord.data.Song
 import id.chromachord.data.SongStore
 import kotlinx.coroutines.Dispatchers
@@ -105,9 +107,9 @@ fun LibraryScreen(store: SongStore, onOpen: (Long) -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("ChromaChord", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Chord chart dari audio",
+                            stringResource(R.string.library_tagline),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -118,7 +120,7 @@ fun LibraryScreen(store: SongStore, onOpen: (Long) -> Unit) {
                 ),
                 actions = {
                     IconButton(onClick = { showLicenses = true }) {
-                        Icon(Icons.Filled.Info, contentDescription = "Lisensi")
+                        Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.cd_licenses))
                     }
                 },
             )
@@ -127,7 +129,7 @@ fun LibraryScreen(store: SongStore, onOpen: (Long) -> Unit) {
             ExtendedFloatingActionButton(
                 onClick = { picker.launch(arrayOf("audio/*")) },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Tambah") },
+                text = { Text(stringResource(R.string.action_add)) },
             )
         },
     ) { padding ->
@@ -181,10 +183,10 @@ private fun LicenseDialog(onDismiss: () -> Unit) {
     val resources = LocalResources.current
     val body = remember {
         runCatching {
-            resources.openRawResource(id.chromachord.R.raw.licenses)
+            resources.openRawResource(R.raw.licenses)
                 .bufferedReader()
                 .use { it.readText() }
-        }.getOrElse { "Teks lisensi tidak dapat dibaca." }
+        }.getOrElse { resources.getString(R.string.licenses_unreadable) }
     }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -193,7 +195,7 @@ private fun LicenseDialog(onDismiss: () -> Unit) {
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
-                Text("Lisensi", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.licenses_title), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(12.dp))
                 Text(
                     body,
@@ -206,7 +208,7 @@ private fun LicenseDialog(onDismiss: () -> Unit) {
                         .verticalScroll(rememberScrollState()),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Tutup") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
                 }
             }
         }
@@ -239,9 +241,9 @@ private fun SongCard(song: Song, onOpen: () -> Unit, onDelete: () -> Unit) {
                 Spacer(Modifier.height(2.dp))
                 Text(
                     song.preview ?: if (song.durationSec > 0) {
-                        "Belum dianalisis · ${formatTime(song.durationSec)}"
+                        stringResource(R.string.preview_unanalysed, formatTime(song.durationSec))
                     } else {
-                        "Siap dianalisis"
+                        stringResource(R.string.preview_ready)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -252,7 +254,7 @@ private fun SongCard(song: Song, onOpen: () -> Unit, onDelete: () -> Unit) {
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Filled.Delete,
-                    contentDescription = "Hapus ${song.title}",
+                    contentDescription = stringResource(R.string.cd_delete_song, song.title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -266,12 +268,12 @@ private fun EmptyLibrary(onPick: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier.padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("♪", fontSize = 64.sp, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.glyph_music_note), fontSize = 64.sp, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(8.dp))
-        Text("Belum ada lagu", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Tambahkan berkas audio dari penyimpanan. Analisis berjalan di perangkat ini; tidak ada yang diunggah.",
+            stringResource(R.string.empty_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -280,7 +282,7 @@ private fun EmptyLibrary(onPick: () -> Unit, modifier: Modifier = Modifier) {
         Button(onClick = onPick) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Pilih lagu")
+            Text(stringResource(R.string.action_pick_song))
         }
     }
 }
@@ -297,6 +299,6 @@ private fun displayName(context: Context, uri: Uri): String {
             }
         }
         ?: uri.lastPathSegment
-        ?: "Lagu"
+        ?: context.getString(R.string.untitled_song)
     return name.substringBeforeLast('.', name)
 }

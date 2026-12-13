@@ -235,6 +235,25 @@ Itu batas penerjemah, bukan bug rilis. Untuk menguji di emulator, pakai
 `assembleRelease -PallAbis` (ada `libonnxruntime.so` x86_64 asli). Yang dikirim
 ke Play Store tetap build arm64-only, dan verifikasinya harus di ponsel ARM fisik.
 
+## Teks antarmuka
+
+Semua teks yang dilihat pengguna ada di `src/main/res/values/strings.xml`, bukan
+di composable. Indonesia adalah locale default, jadi berkas itu sumber
+kebenarannya; terjemahan adalah `values-xx/strings.xml` baru, bukan perubahan
+kode.
+
+String yang menyisipkan nilai memakai argumen posisional (`%1$s`, `%1$d`,
+`%2$.0f`) supaya penerjemah bisa memindahkan nilai ke mana pun dalam kalimat
+tanpa menyentuh pemanggilnya. Nama akor, nomor birama, dan placeholder `—`
+adalah data, bukan teks, jadi tetap di kode.
+
+Yang sengaja tidak diterjemahkan: `♪` dan `—` bertanda
+`translatable="false"`, dan `PluralsCandidate` dimatikan pada empat string
+karena bahasa Indonesia tidak mengubah bentuk kata benda setelah bilangan
+("1 birama", "3 birama").
+
+`android:label` di manifest menunjuk `@string/app_name`.
+
 ## Tes
 
 ```powershell
