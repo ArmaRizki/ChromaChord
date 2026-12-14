@@ -1,6 +1,7 @@
 package id.chromachord.ui
 
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** `m:ss`, or `h:mm:ss` for very long files. */
 fun formatTime(seconds: Double): String {
@@ -32,5 +33,24 @@ fun formatSeconds(seconds: Double): String {
         String.format(Locale.US, "%.1f", seconds).replace('.', ',')
     } else {
         String.format(Locale.US, "%.0f", seconds)
+    }
+}
+
+/**
+ * A playback speed as a bare number: `1`, `0,75`, `1,25`.
+ *
+ * Trailing zeros are dropped, so normal speed reads as `1×` and not `1,00×`;
+ * the `×` is added by the caller from `speed_multiplier`. Only two decimals are
+ * ever printed, because that is as fine as [PlaybackParams.SPEEDS] goes.
+ */
+fun formatSpeed(speed: Float): String {
+    if (!speed.isFinite() || speed <= 0f) return "1"
+    val hundredths = (speed * 100f).roundToInt()
+    val whole = hundredths / 100
+    val rest = hundredths % 100
+    return when {
+        rest == 0 -> whole.toString()
+        rest % 10 == 0 -> "$whole,${rest / 10}"
+        else -> "$whole,${rest.toString().padStart(2, '0')}"
     }
 }

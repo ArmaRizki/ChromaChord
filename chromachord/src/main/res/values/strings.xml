@@ -47,6 +47,12 @@
     <string name="cd_back">Kembali</string>
     <string name="cd_display">Tampilan</string>
     <string name="cd_play">Putar</string>
+    <string name="cd_pause">Jeda</string>
+    <string name="cd_timeline">Posisi lagu</string>
+    <string name="cd_speed">Kecepatan putar</string>
+    <string name="cd_loop_start">Pasang loop</string>
+    <string name="cd_loop_clear">Matikan loop</string>
+    <string name="cd_loop_cancel">Batalkan pilihan loop</string>
     <string name="cd_delete_song">Hapus %1$s</string>
 
     <!-- Song screen -->
@@ -74,10 +80,18 @@
     <string name="reanalyze_edits_message">Suntingan akor akan hilang dan diganti hasil mesin.</string>
     <string name="action_continue">Lanjutkan</string>
     <string name="cd_edit_chord">Ubah akor ini</string>
+    <string name="cd_seek_chord">Pindah ke awal akor ini</string>
+    <string name="cd_pick_chord">Pilih akor ini untuk loop</string>
     <string name="cd_add_chord">Tambah akor</string>
     <string name="error_playback">Audio tidak bisa diputar: %1$s</string>
     <string name="error_playback_start">Pemutaran tidak bisa dimulai.</string>
     <string name="pitch_unsupported">Nada audio tidak bisa diubah di perangkat ini. Nama akor tetap mengikuti transpose.</string>
+    <string name="speed_unsupported">Kecepatan audio tidak bisa diubah di perangkat ini.</string>
+
+    <!-- Loop and speed -->
+    <string name="speed_multiplier" translatable="false">%1$s×</string>
+    <string name="loop_pick_start">Ketuk akor tempat loop mulai.</string>
+    <string name="loop_pick_end">Ketuk akor terakhir. Loop mulai dari %1$s.</string>
 
     <!-- Analysis -->
     <string name="analyzing_title">Menganalisis audio…</string>

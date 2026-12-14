@@ -5,6 +5,7 @@ import android.media.MediaPlayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,15 +19,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -42,7 +42,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +57,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -68,6 +68,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -76,6 +77,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import id.chromachord.R
@@ -88,7 +90,7 @@ import id.chromachord.analysis.Segment
 import id.chromachord.analysis.deviceTotalRamBytes
 import id.chromachord.audio.AudioTooLongException
 import id.chromachord.audio.PcmDecoder
-import id.chromachord.audio.PlaybackPitch
+import id.chromachord.audio.PlaybackParams
 import id.chromachord.data.Song
 import id.chromachord.data.SongStore
 import kotlinx.coroutines.Dispatchers
@@ -136,24 +138,55 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     var playing by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf(false) }
     var playbackError by remember { mutableStateOf<String?>(null) }
-    var pitchUnsupported by remember { mutableStateOf(false) }
+    var transposeUnsupported by remember { mutableStateOf(false) }
+    var speedUnsupported by remember { mutableStateOf(false) }
+    var speed by rememberSaveable { mutableFloatStateOf(1f) }
+
+    // The loop the user picked, in song seconds. A range rather than a chord: a
+    // riff is usually three or four chords long.
+    var loop by rememberSaveable(stateSaver = LoopRangeSaver) { mutableStateOf<LoopRange?>(null) }
+    var pickingLoop by rememberSaveable { mutableStateOf(false) }
+    // The chord a pick started from; -1 until one is chosen.
+    var loopAnchor by rememberSaveable { mutableIntStateOf(-1) }
 
     val player = remember { MediaPlayer() }
-    // Owns the pitch rule: never touch the player unless it is running or about
-    // to be started. See `PlaybackPitch` for the autoplay it prevents.
-    val pitch = remember {
-        PlaybackPitch { factor ->
-            val params = player.playbackParams
-            params.pitch = factor
-            player.playbackParams = params
-        }
+    // Owns the rule that the player is never touched while it sits idle. See
+    // `PlaybackParams` for the autoplay it prevents.
+    val params = remember {
+        PlaybackParams(
+            setPitch = { factor ->
+                val current = player.playbackParams
+                current.pitch = factor
+                player.playbackParams = current
+            },
+            setSpeed = { value ->
+                // Read the params back first: a fresh object would reset the
+                // pitch that is already in place.
+                val current = player.playbackParams
+                current.speed = value
+                player.playbackParams = current
+            },
+        )
     }
+
+    val loopNow = rememberUpdatedState(loop)
     DisposableEffect(Unit) {
         // The callback fires on the thread that created the player, which is
         // the main thread here, so it may touch Compose state.
         player.setOnCompletionListener {
-            playing = false
-            positionSec = 0f
+            val range = loopNow.value
+            if (range != null) {
+                // The frame loop normally wraps a moment before the end; this
+                // catches the case where the file ends inside the range.
+                runCatching {
+                    player.seekTo((range.startSec * 1000).toInt())
+                    player.start()
+                }
+                positionSec = range.startSec.toFloat()
+            } else {
+                playing = false
+                positionSec = 0f
+            }
         }
         onDispose {
             runCatching {
@@ -284,19 +317,20 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
         val uriText = song?.uri ?: return@LaunchedEffect
         prepared = false
         playing = false
-        pitchUnsupported = false
+        transposeUnsupported = false
+        speedUnsupported = false
         if (!ready) {
             // A re-analysis takes the chart away, so nothing should still be
             // playing over it.
             withContext(Dispatchers.IO) { runCatching { player.reset() } }
-            pitch.reset()
+            params.reset()
             return@LaunchedEffect
         }
         positionSec = 0f
         playbackError = null
-        // `reset` drops the pitch with the source, so the player is back at its
-        // own default before anything is pushed.
-        pitch.reset()
+        // `reset` drops the pitch and speed with the source, so the player is
+        // back at its own defaults before anything is pushed.
+        params.reset()
 
         val outcome = withContext(Dispatchers.IO) {
             runCatching {
@@ -332,40 +366,62 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
 
     // Transpose moves the recording too, so the chart and the audio stay in the
     // same key. The capo does not: the player's own capo already transposes.
+    // Speed changes the tempo without touching the pitch, which is what makes a
+    // fast passage followable.
     //
-    // `PlaybackParams.pitch` is a resampling-free time-stretch, so the tempo is
-    // unchanged. It is not available on every device and not for every codec;
-    // when it is refused the chart still transposes and the player says so,
-    // rather than failing silently.
+    // `PlaybackParams.pitch` and `.speed` are resampling-free time-stretches. They
+    // are not available on every device and not for every codec; when one is
+    // refused the chart still works and the player says so, rather than failing
+    // silently.
     //
-    // Only pushed while the song is playing: a transpose chosen while paused is
+    // Only pushed while the song is playing: a change made while paused is
     // applied by `togglePlayback` just before the start, so the player is never
     // touched while it sits idle.
-    LaunchedEffect(playing, transpose) {
+    LaunchedEffect(playing, transpose, speed) {
         if (!prepared || !playing) return@LaunchedEffect
+        if (params.appliedTranspose == transpose && params.appliedSpeed == speed) {
+            return@LaunchedEffect
+        }
         // Whether the change itself interrupts playback, not whether the player
         // happens to be idle: a song that has just reached its end is idle too,
         // and restarting it from the top would be the same surprise as before.
         val wasPlaying = runCatching { player.isPlaying }.getOrDefault(false)
-        if (pitch.applied == transpose) return@LaunchedEffect
-        pitch.apply(transpose, running = wasPlaying)
-        pitchUnsupported = pitch.unsupported
+        params.apply(transpose, speed, running = wasPlaying)
+        transposeUnsupported = params.transposeUnsupported
+        speedUnsupported = params.speedUnsupported
         if (wasPlaying) runCatching { player.start() }
     }
 
     // The chart follows the audio, not a 100 ms timer: the timer made the
     // playhead stutter and the chord highlight arrive late. Reading the player
     // every third frame (~30 Hz) is smooth enough for a bar and keeps the
-    // binder traffic low. The effect restarts when playback stops, which is how
-    // the loop ends.
-    LaunchedEffect(playing, prepared) {
+    // binder traffic low.
+    //
+    // The loop lives here rather than in a timer of its own because the wrap has
+    // to happen on the same read that sees the end, or the next chord is heard
+    // for a frame before the seek lands.
+    LaunchedEffect(playing, prepared, loop) {
         if (!prepared || !playing) return@LaunchedEffect
         var lastRead = 0L
+        // After a wrap the player keeps reporting the old position for a few
+        // frames while the seek lands; without this it would be asked again.
+        var waitingForSeek = false
         while (true) {
             withFrameMillis { frameTime ->
                 if (frameTime - lastRead >= POSITION_READ_MS) {
                     lastRead = frameTime
-                    positionSec = player.currentPosition / 1000f
+                    val raw = player.currentPosition / 1000.0
+                    val wrap = loop?.let { nextLoopPosition(raw, it) }
+                    if (wrap == null) {
+                        waitingForSeek = false
+                        positionSec = raw.toFloat()
+                    } else {
+                        if (!waitingForSeek) {
+                            player.seekTo((wrap * 1000).toInt())
+                            waitingForSeek = true
+                        }
+                        positionSec = wrap.toFloat()
+                    }
                 }
             }
         }
@@ -378,17 +434,31 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     val pulse = rememberChordPulse(active = playing && currentSegment != null)
     val position: () -> Double = { positionSec.toDouble() }
 
+    val seekTo: (Double) -> Unit = { seconds ->
+        if (prepared) {
+            val millis = (seconds.coerceIn(0.0, durationSec.toDouble()) * 1000).toInt()
+            player.seekTo(millis)
+            positionSec = millis / 1000f
+        }
+    }
+
     val togglePlayback = {
         if (prepared) {
             if (playing) {
                 runCatching { player.pause() }
                 playing = false
             } else {
-                // The pitch has to be in place before the first sound comes
-                // out. Pushing it may start the player, which is exactly what
-                // is wanted here.
-                pitch.apply(transpose, running = false, starting = true)
-                pitchUnsupported = pitch.unsupported
+                // Starting from outside the loop would play nothing but the
+                // tail of it until the range came round again, so a start while
+                // a range is armed jumps to the range's beginning.
+                val from = loop?.let { resumePosition(positionSec.toDouble(), it) }
+                if (from != null) seekTo(from)
+                // Pitch and speed have to be in place before the first sound
+                // comes out. Pushing them may start the player, which is
+                // exactly what is wanted here.
+                params.apply(transpose, speed, running = false, starting = true)
+                transposeUnsupported = params.transposeUnsupported
+                speedUnsupported = params.speedUnsupported
                 val started = runCatching { player.start() }
                 playing = started.isSuccess
                 playbackError = if (started.isFailure) {
@@ -399,11 +469,43 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             }
         }
     }
-    val seekTo: (Double) -> Unit = { seconds ->
-        if (prepared) {
-            val millis = (seconds.coerceIn(0.0, durationSec.toDouble()) * 1000).toInt()
-            player.seekTo(millis)
-            positionSec = millis / 1000f
+
+    // A pick starts from the chord under the playhead, so the common case — loop
+    // the part that is playing — needs one tap and then a tap on the last chord.
+    val toggleLoop: () -> Unit = {
+        when {
+            pickingLoop -> {
+                pickingLoop = false
+                loopAnchor = -1
+            }
+
+            loop != null -> loop = null
+
+            else -> {
+                pickingLoop = true
+                loopAnchor = segmentIndex
+            }
+        }
+    }
+
+    val pickChord: (Int) -> Unit = { index ->
+        val loaded = report
+        if (pickingLoop && loaded != null) {
+            if (loopAnchor < 0) {
+                loopAnchor = index
+            } else {
+                val first = loaded.segments.getOrNull(loopAnchor)
+                val second = loaded.segments.getOrNull(index)
+                if (first != null && second != null) {
+                    val range = loopSpan(first, second)
+                    loop = range
+                    // The band would otherwise sit behind the playhead until the
+                    // song came round to it.
+                    if (prepared) seekTo(resumePosition(positionSec.toDouble(), range))
+                }
+                pickingLoop = false
+                loopAnchor = -1
+            }
         }
     }
 
@@ -514,6 +616,11 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             withContext(Dispatchers.IO) { store.clearAnalysis(songId) }
             baseJson = null
             report = null
+            // A new analysis has new chord boundaries, so a range picked
+            // against the old ones means nothing any more.
+            loop = null
+            pickingLoop = false
+            loopAnchor = -1
             editingIndex = -1
             editSnapshot = null
             reloadKey++
@@ -551,14 +658,6 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                 },
                 actions = {
                     if (report != null) {
-                        if (currentSegment != null) {
-                            IconButton(onClick = { openEditor(segmentIndex) }) {
-                                Icon(
-                                    Icons.Filled.Edit,
-                                    contentDescription = stringResource(R.string.cd_edit_chord),
-                                )
-                            }
-                        }
                         IconButton(onClick = { showSheet = true }) {
                             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.cd_display))
                         }
@@ -574,12 +673,18 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                 PlayerBar(
                     playing = playing,
                     prepared = prepared,
-                    position = positionSec,
+                    position = { positionSec },
                     duration = durationSec,
+                    loop = loop,
+                    pickingLoop = pickingLoop,
+                    speed = speed,
                     errorText = playbackError,
-                    pitchUnsupported = pitchUnsupported && transpose != 0,
+                    transposeUnsupported = transposeUnsupported && transpose != 0,
+                    speedUnsupported = speedUnsupported && speed != 1f,
                     onToggle = togglePlayback,
                     onSeek = { seekTo(it.toDouble()) },
+                    onLoop = toggleLoop,
+                    onSpeed = { speed = PlaybackParams.nextSpeed(speed) },
                 )
             }
         },
@@ -600,6 +705,7 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
 
                 report != null -> {
                     val loaded = report!!
+                    val anchored = loaded.segments.getOrNull(loopAnchor)
                     CurrentChordCard(
                         segment = currentSegment,
                         index = segmentIndex,
@@ -608,28 +714,35 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                         playing = playing,
                         pulse = pulse,
                         position = position,
-                        onEdit = if (currentSegment != null) {
-                            { openEditor(segmentIndex) }
-                        } else {
+                        onTap = {
+                            if (pickingLoop) {
+                                if (segmentIndex >= 0) pickChord(segmentIndex)
+                            } else {
+                                currentSegment?.let { seekTo(it.startSec) }
+                            }
+                        },
+                        onLongPress = if (pickingLoop || currentSegment == null) {
                             null
+                        } else {
+                            { openEditor(segmentIndex) }
                         },
                     )
-                    ChordChart(
-                        report = loaded,
-                        currentIndex = segmentIndex,
-                        playing = playing,
-                        pulse = pulse,
-                        position = position,
-                        onSeek = seekTo,
-                        onEdit = openEditor,
-                    )
+                    if (pickingLoop) {
+                        LoopPickBanner(
+                            anchorName = anchored?.displayName,
+                            onCancel = toggleLoop,
+                        )
+                    }
                     HorizontalDivider()
                     ChordList(
                         report = loaded,
                         currentIndex = segmentIndex,
                         playing = playing,
                         position = position,
+                        loop = loop,
+                        pickingLoop = pickingLoop,
                         onSeek = seekTo,
+                        onPick = pickChord,
                         onEdit = openEditor,
                         modifier = Modifier.weight(1f),
                     )
@@ -702,6 +815,7 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CurrentChordCard(
     segment: Segment?,
@@ -711,14 +825,25 @@ private fun CurrentChordCard(
     playing: Boolean,
     pulse: () -> Float,
     position: () -> Double,
-    onEdit: (() -> Unit)?,
+    onTap: () -> Unit,
+    onLongPress: (() -> Unit)?,
 ) {
     val corner = 12.dp
     val glowing = playing && segment != null
+    val editLabel = stringResource(R.string.cd_edit_chord)
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+            .clip(RoundedCornerShape(corner))
+            // No edit button on the card: the card is big enough to be the
+            // target itself, and a press-and-hold keeps the surface clean.
+            .combinedClickable(
+                onClickLabel = stringResource(R.string.cd_seek_chord),
+                onLongClickLabel = editLabel,
+                onLongClick = onLongPress,
+                onClick = onTap,
+            )
             .then(
                 if (glowing) {
                     Modifier.chordGlow(corner, MaterialTheme.colorScheme.primary, pulse)
@@ -735,13 +860,13 @@ private fun CurrentChordCard(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 4.dp, top = 16.dp, bottom = 10.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
                     Modifier
                         .weight(1f)
-                        .padding(end = 8.dp),
+                        .padding(end = 12.dp),
                 ) {
                     Text(
                         segment?.displayName ?: stringResource(R.string.placeholder_dash),
@@ -785,17 +910,8 @@ private fun CurrentChordCard(
                 ChordDiagramStrip(
                     diagram = segment?.let { report.diagramFor(it) },
                     capo = capo,
-                    modifier = Modifier.width(156.dp),
+                    modifier = Modifier.width(176.dp),
                 )
-                if (onEdit != null) {
-                    IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            Icons.Filled.Edit,
-                            contentDescription = stringResource(R.string.cd_edit_chord),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
             }
             if (segment != null) {
                 ChordProgressBar(
@@ -836,103 +952,7 @@ private fun RemainingTime(endSec: Double, position: () -> Double) {
 /** How often the playhead is read from the player while it runs, in ms. */
 private const val POSITION_READ_MS = 33L
 
-/** How wide one second of audio is in the chart, in dp. */
-private const val SECONDS_TO_DP = 24f
-
-/** Short chords still need room for a name and a duration. */
-private val MIN_CHORD_WIDTH = 56.dp
-
-/** A held chord should not push everything else off the screen. */
-private val MAX_CHORD_WIDTH = 220.dp
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun ChordChart(
-    report: Report,
-    currentIndex: Int,
-    playing: Boolean,
-    pulse: () -> Float,
-    position: () -> Double,
-    onSeek: (Double) -> Unit,
-    onEdit: (Int) -> Unit,
-) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(currentIndex, playing) {
-        if (playing && currentIndex >= 0) {
-            listState.animateScrollToItem(currentIndex)
-        }
-    }
-
-    LazyRow(
-        state = listState,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        itemsIndexed(report.segments) { index, segment ->
-            val isCurrent = index == currentIndex
-            val width = (segment.durationSec.toFloat() * SECONDS_TO_DP).dp
-                .coerceIn(MIN_CHORD_WIDTH, MAX_CHORD_WIDTH)
-            val shape = RoundedCornerShape(10.dp)
-            Box(
-                Modifier
-                    .width(width)
-                    .height(64.dp)
-                    .clip(shape)
-                    .background(
-                        if (isCurrent) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        },
-                    )
-                    .then(
-                        if (isCurrent && playing) {
-                            Modifier.chordGlow(10.dp, MaterialTheme.colorScheme.primary, pulse)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    // A tap seeks, a long press edits. The block is too small to
-                    // carry an edit button of its own.
-                    .combinedClickable(
-                        onClick = { onSeek(segment.startSec) },
-                        onLongClick = { onEdit(index) },
-                    ),
-            ) {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        segment.displayName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        stringResource(R.string.chord_duration, formatSeconds(segment.durationSec)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-                if (isCurrent) {
-                    ChordProgressBar(
-                        progress = { segment.progressAt(position()) },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth(),
-                        height = 3.dp,
-                    )
-                }
-            }
-        }
-    }
-}
+/** One row of the chord list, before it is given a background. */
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -941,7 +961,10 @@ private fun ChordList(
     currentIndex: Int,
     playing: Boolean,
     position: () -> Double,
+    loop: LoopRange?,
+    pickingLoop: Boolean,
     onSeek: (Double) -> Unit,
+    onPick: (Int) -> Unit,
     onEdit: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -949,49 +972,60 @@ private fun ChordList(
     LaunchedEffect(currentIndex, playing) {
         if (playing && currentIndex >= 0) listState.animateScrollToItem(currentIndex)
     }
+    val seekLabel = stringResource(R.string.cd_seek_chord)
+    val pickLabel = stringResource(R.string.cd_pick_chord)
+    val editLabel = stringResource(R.string.cd_edit_chord)
 
     LazyColumn(
         modifier = modifier,
         state = listState,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         itemsIndexed(report.segments) { index, segment ->
             val isCurrent = index == currentIndex
+            val inLoop = loop != null &&
+                segment.startSec < loop.endSec &&
+                segment.endSec > loop.startSec
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(
-                        if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        when {
+                            isCurrent -> MaterialTheme.colorScheme.primaryContainer
+                            inLoop -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                            else -> Color.Transparent
+                        },
                     ),
             ) {
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .combinedClickable(
-                            onClick = { onSeek(segment.startSec) },
-                            onLongClick = { onEdit(index) },
+                            onClickLabel = if (pickingLoop) pickLabel else seekLabel,
+                            onLongClickLabel = editLabel,
+                            onClick = {
+                                if (pickingLoop) onPick(index) else onSeek(segment.startSec)
+                            },
+                            onLongClick = if (pickingLoop) null else ({ onEdit(index) }),
                         )
-                        .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                        // Big enough to hit while holding the phone in one hand,
+                        // and the number that used to sit here only repeated the
+                        // row's place, which nothing else in the app refers to.
+                        .padding(start = 10.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        "%02d".format(index + 1),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(30.dp),
-                    )
                     Text(
                         formatTime(segment.startSec),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(52.dp),
+                        modifier = Modifier.width(56.dp),
                     )
                     if (segment.typeSource == "manual") ManualMarker()
                     Text(
                         segment.displayName,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
@@ -1002,17 +1036,6 @@ private fun ChordList(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    IconButton(
-                        onClick = { onEdit(index) },
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Icon(
-                            Icons.Filled.Edit,
-                            contentDescription = stringResource(R.string.cd_edit_chord),
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
                 // The slot is always reserved so a row does not grow and shrink
                 // as the playhead moves through the list.
@@ -1020,7 +1043,7 @@ private fun ChordList(
                     Modifier
                         .fillMaxWidth()
                         .height(10.dp)
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (isCurrent) {
@@ -1054,92 +1077,271 @@ private fun ManualMarker() {
 }
 
 @Composable
-private fun PlayerBar(
-    playing: Boolean,
-    prepared: Boolean,
-    position: Float,
-    duration: Float,
-    errorText: String?,
-    pitchUnsupported: Boolean,
-    onToggle: () -> Unit,
-    onSeek: (Float) -> Unit,
-) {
-    var dragging by remember { mutableStateOf<Float?>(null) }
-
-    Surface(tonalElevation = 3.dp) {
-        Column {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledIconButton(
-                    onClick = onToggle,
-                    enabled = prepared,
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    if (playing) PauseGlyph() else Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.cd_play))
-                }
-                if (errorText != null) {
-                    Text(
-                        errorText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
+private fun LoopPickBanner(anchorName: String?, onCancel: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+    ) {
+        Row(
+            Modifier.padding(start = 14.dp, end = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (anchorName == null) {
+                    stringResource(R.string.loop_pick_start)
                 } else {
-                    Text(
-                        formatTime((dragging ?: position).toDouble()),
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
-                    Slider(
-                        value = (dragging ?: position).coerceIn(0f, duration.coerceAtLeast(1f)),
-                        onValueChange = { dragging = it },
-                        onValueChangeFinished = {
-                            dragging?.let(onSeek)
-                            dragging = null
-                        },
-                        valueRange = 0f..duration.coerceAtLeast(1f),
-                        modifier = Modifier.weight(1f),
-                        enabled = prepared,
-                    )
-                    Text(
-                        formatTime(duration.toDouble()),
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
-            }
-            if (pitchUnsupported) {
-                Text(
-                    stringResource(R.string.pitch_unsupported),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                )
+                    stringResource(R.string.loop_pick_end, anchorName)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 10.dp),
+            )
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.action_cancel))
             }
         }
     }
 }
 
 @Composable
-private fun PauseGlyph() {
+private fun PlayerBar(
+    playing: Boolean,
+    prepared: Boolean,
+    position: () -> Float,
+    duration: Float,
+    loop: LoopRange?,
+    pickingLoop: Boolean,
+    speed: Float,
+    errorText: String?,
+    transposeUnsupported: Boolean,
+    speedUnsupported: Boolean,
+    onToggle: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onLoop: () -> Unit,
+    onSpeed: () -> Unit,
+) {
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    // The finger's position while it is down, the player's otherwise. The clock
+    // text is derived from this so it is still printed once a second, not once
+    // a frame.
+    val shown: () -> Float = { dragging ?: position() }
+    val clock by remember {
+        derivedStateOf { formatTime(shown().toDouble().coerceAtLeast(0.0)) }
+    }
+
+    Surface(tonalElevation = 3.dp) {
+        Column {
+            SongTimeline(
+                position = shown,
+                duration = duration,
+                loop = loop,
+                enabled = prepared && errorText == null,
+                contentDescription = stringResource(R.string.cd_timeline),
+                onScrub = { dragging = it },
+                onSeek = onSeek,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    clock,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(46.dp),
+                )
+                FilledIconButton(
+                    onClick = onToggle,
+                    enabled = prepared,
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    if (playing) {
+                        PauseGlyph()
+                    } else {
+                        Icon(
+                            Icons.Filled.PlayArrow,
+                            contentDescription = stringResource(R.string.cd_play),
+                            modifier = Modifier.size(30.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                LoopButton(
+                    active = loop != null,
+                    picking = pickingLoop,
+                    enabled = prepared,
+                    onClick = onLoop,
+                )
+                Spacer(Modifier.width(4.dp))
+                SpeedButton(speed = speed, enabled = prepared, onClick = onSpeed)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    formatTime(duration.toDouble()),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (errorText != null) {
+                PlayerNote(errorText, MaterialTheme.colorScheme.error)
+            }
+            if (transposeUnsupported) {
+                PlayerNote(stringResource(R.string.pitch_unsupported))
+            }
+            if (speedUnsupported) {
+                PlayerNote(stringResource(R.string.speed_unsupported))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerNote(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+    )
+}
+
+/**
+ * The loop switch: off, picking, or armed.
+ *
+ * It is a box rather than an `IconButton` because the tinted container is what
+ * says "a loop is set"; the glyph alone is too small to carry that.
+ */
+@Composable
+private fun LoopButton(
+    active: Boolean,
+    picking: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val container = when {
+        picking -> MaterialTheme.colorScheme.secondaryContainer
+        active -> MaterialTheme.colorScheme.primaryContainer
+        else -> Color.Transparent
+    }
+    val tint = when {
+        picking || active -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val label = when {
+        picking -> stringResource(R.string.cd_loop_cancel)
+        active -> stringResource(R.string.cd_loop_clear)
+        else -> stringResource(R.string.cd_loop_start)
+    }
+    Box(
+        Modifier
+            .size(52.dp)
+            .clip(CircleShape)
+            .background(container)
+            .clickable(enabled = enabled, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        LoopGlyph(
+            color = tint.copy(alpha = if (enabled) 1f else 0.38f),
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+/** The speed cycle as a plain number: `1×`, `0,75×`, `1,5×`. */
+@Composable
+private fun SpeedButton(speed: Float, enabled: Boolean, onClick: () -> Unit) {
+    val label = stringResource(R.string.cd_speed)
+    Box(
+        Modifier
+            .height(52.dp)
+            .widthIn(min = 60.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(R.string.speed_multiplier, formatSpeed(speed)),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (speed == 1f) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+        )
+    }
+}
+
+/**
+ * The repeat glyph, drawn because only `material-icons-core` is on the
+ * classpath and it has no `Repeat`.
+ *
+ * The two polygons are Material's own repeat path at 24 dp, filled and scaled.
+ */
+@Composable
+private fun LoopGlyph(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val unit = size.width / 24f
+        fun polygon(points: List<Offset>): Path = Path().apply {
+            moveTo(points.first().x * unit, points.first().y * unit)
+            for (point in points.drop(1)) lineTo(point.x * unit, point.y * unit)
+            close()
+        }
+        drawPath(
+            polygon(
+                listOf(
+                    Offset(7f, 7f), Offset(17f, 7f), Offset(17f, 10f), Offset(21f, 6f),
+                    Offset(17f, 2f), Offset(17f, 5f), Offset(5f, 5f), Offset(5f, 11f),
+                    Offset(7f, 11f),
+                ),
+            ),
+            color,
+        )
+        drawPath(
+            polygon(
+                listOf(
+                    Offset(17f, 17f), Offset(7f, 17f), Offset(7f, 14f), Offset(3f, 18f),
+                    Offset(7f, 22f), Offset(7f, 19f), Offset(19f, 19f), Offset(19f, 13f),
+                    Offset(17f, 13f),
+                ),
+            ),
+            color,
+        )
+    }
+}
+
+@Composable
+private fun PauseGlyph(size: Dp = 24.dp) {
     val color = LocalContentColor.current
-    Canvas(Modifier.size(14.dp)) {
-        val width = size.width * 0.3f
-        val gap = size.width * 0.18f
+    val label = stringResource(R.string.cd_pause)
+    Canvas(
+        Modifier
+            .size(size)
+            .semantics { contentDescription = label },
+    ) {
+        val width = this.size.width * 0.3f
+        val gap = this.size.width * 0.18f
         drawRoundRect(
             color = color,
             topLeft = Offset(0f, 0f),
-            size = Size(width, size.height),
+            size = Size(width, this.size.height),
             cornerRadius = CornerRadius(1.5f, 1.5f),
         )
         drawRoundRect(
             color = color,
             topLeft = Offset(width + gap, 0f),
-            size = Size(width, size.height),
+            size = Size(width, this.size.height),
             cornerRadius = CornerRadius(1.5f, 1.5f),
         )
     }

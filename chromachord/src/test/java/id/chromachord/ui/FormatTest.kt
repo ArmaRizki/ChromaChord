@@ -75,4 +75,28 @@ class FormatTest {
         assertEquals("0", formatSeconds(-1.0))
         assertEquals("0", formatSeconds(Double.NaN))
     }
+
+    @Test
+    fun `a speed keeps only the decimals it needs`() {
+        assertEquals("1", formatSpeed(1f))
+        assertEquals("0,5", formatSpeed(0.5f))
+        assertEquals("0,75", formatSpeed(0.75f))
+        assertEquals("1,25", formatSpeed(1.25f))
+        assertEquals("1,5", formatSpeed(1.5f))
+    }
+
+    @Test
+    fun `a speed uses the house comma whatever the phone's language`() {
+        Locale.setDefault(Locale.GERMANY)
+        assertEquals("0,75", formatSpeed(0.75f))
+        Locale.setDefault(Locale.US)
+        assertEquals("0,75", formatSpeed(0.75f))
+    }
+
+    @Test
+    fun `an impossible speed reads as normal`() {
+        assertEquals("1", formatSpeed(0f))
+        assertEquals("1", formatSpeed(-1f))
+        assertEquals("1", formatSpeed(Float.NaN))
+    }
 }
