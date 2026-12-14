@@ -61,6 +61,10 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
+Versi 1.1.2
+• Akor 11 dan 13 kini ditampilkan apa adanya, tidak lagi disederhanakan jadi 7/9 atau 7/13
+• Lagu lama yang memuat akor 11 atau 13 dianalisis ulang otomatis saat dibuka
+
 Versi 1.1.1
 • Memperbaiki lagu yang memutar sendiri saat analisis selesai atau lagu dibuka
 • Transpose yang dipilih saat pause baru diterapkan ketika play ditekan

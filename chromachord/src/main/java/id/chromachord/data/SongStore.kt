@@ -30,7 +30,7 @@ data class Song(
  * the persisted SAF permission keeps the URI readable after a reboot.
  */
 class SongStore(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "ChromaChord.db", null, 2) {
+    SQLiteOpenHelper(context.applicationContext, "ChromaChord.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -51,6 +51,25 @@ class SongStore(context: Context) :
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Version 1 is the first schema; later versions migrate here.
         if (oldVersion < 2) refreshPreviews(db)
+        if (oldVersion < 3) dropFlattenedElevenths(db)
+    }
+
+    /**
+     * Forget cached reports that collapsed `11` and `13` into `7/9` and `7/13`.
+     *
+     * Engine 1.1.2 gives both dictionary qualities their own type, but a report
+     * cached before it kept the flattened labels forever, because nothing
+     * re-analyses on open. Only those rows are cleared: their raw label ends in
+     * `:11` or `:13`, so anything else stays analysed and free.
+     */
+    private fun dropFlattenedElevenths(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            UPDATE songs
+               SET report_json = NULL, preview = NULL, analyzed_at = 0
+             WHERE report_json LIKE '%:11"%' OR report_json LIKE '%:13"%'
+            """.trimIndent(),
+        )
     }
 
     /**

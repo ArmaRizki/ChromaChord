@@ -197,9 +197,9 @@ membuang blok `version-control-info.textproto` yang mencatat commit asalnya.
 
 | Berkas | Isi |
 | --- | --- |
-| `dist/ChromaChord-1.1.1-release.apk` | 26,2 MB, arm64-v8a saja, bertanda tangan |
-| `dist/ChromaChord-1.1.1-release.aab` | 27,0 MB, untuk Play Store |
-| `dist/mapping-1.1.1/mapping.txt` | 23,1 MB, peta deobfuscation untuk crash report R8 |
+| `dist/ChromaChord-1.1.2-release.apk` | 26,2 MB, arm64-v8a saja, bertanda tangan |
+| `dist/ChromaChord-1.1.2-release.aab` | 27,0 MB, untuk Play Store |
+| `dist/mapping-1.1.2/mapping.txt` | 23,1 MB, peta deobfuscation untuk crash report R8 |
 
 `mapping.txt` harus diunggah bersama setiap AAB; tanpanya stack trace rilis
 hanya berisi nama kelas hasil obfuscation. Peta disimpan per versi di
@@ -321,7 +321,7 @@ karena bahasa Indonesia tidak mengubah bentuk kata benda setelah bilangan
 ```
 
 42 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
-(`../chordcore/fixtures/song-300s.json`), penamaan 34 tipe akor, format waktu,
+(`../chordcore/fixtures/song-300s.json`), penamaan 36 tipe akor, format waktu,
 batas durasi, dan aturan kapan pitch boleh dikirim ke pemutar
 (`PlaybackPitch`). Tes memakai `org.json` asli, karena `org.json` di Android
 adalah stub yang melempar di JVM.
