@@ -33,6 +33,20 @@ data class Segment(
 
     /** How long this chord sounds, in seconds. */
     val durationSec: Double get() = (endSec - startSec).coerceAtLeast(0.0)
+
+    /**
+     * How much of this chord has played at [seconds], from 0 to 1.
+     *
+     * A segment is a closed range for drawing purposes: before it starts the
+     * fill is empty, at or past its end it is full. The caller clamps instead of
+     * hiding, so a zero-length segment reads as complete rather than as a
+     * flicker at zero.
+     */
+    fun progressAt(seconds: Double): Float {
+        val span = endSec - startSec
+        if (span <= 0.0) return 1f
+        return ((seconds - startSec) / span).coerceIn(0.0, 1.0).toFloat()
+    }
 }
 
 data class Voicing(
@@ -206,3 +220,17 @@ fun typeSuffix(type: String): String = when (type) {
     "N.C." -> ""
     else -> type
 }
+
+/**
+ * Every chord type the engine can write, in the engine's preference order.
+ *
+ * This mirrors `ChordType::ALL` in `ct-taxonomy`; `NamingTest` pins the order so
+ * a type added on the Rust side cannot quietly disappear from the picker.
+ */
+val ALL_CHORD_TYPES: List<String> = listOf(
+    "Maj", "min", "7", "Maj7", "min7", "dim", "dim7", "aug", "sus4",
+    "1+2+5", "1+5", "1+8", "min7b5", "Maj6", "min6", "Maj9", "min9",
+    "7/13", "7/9", "11", "13", "Maj7#11", "min11", "minAdd9", "MajAdd9",
+    "minMaj7", "minMaj9", "6/9", "7sus4", "7b5", "7#11", "7b9", "7b13",
+    "7#9", "Maj7aug", "7aug",
+)

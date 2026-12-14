@@ -61,6 +61,12 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
+Versi 1.1.3
+• Akor bisa diubah sendiri: ganti nada dasar, jenis, dan bass
+• Akor bisa dipotong jadi dua atau digabung dengan akor sebelumnya
+• Akor yang sedang berbunyi ditandai bingkai berpendar dan bar kemajuan
+• Sisa waktu akor yang sedang berbunyi ikut ditampilkan
+
 Versi 1.1.2
 • Akor 11 dan 13 kini ditampilkan apa adanya, tidak lagi disederhanakan jadi 7/9 atau 7/13
 • Lagu lama yang memuat akor 11 atau 13 dianalisis ulang otomatis saat dibuka

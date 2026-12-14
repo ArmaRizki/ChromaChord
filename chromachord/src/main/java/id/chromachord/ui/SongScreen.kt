@@ -3,8 +3,9 @@ package id.chromachord.ui
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +22,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,6 +51,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +71,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,8 +80,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import id.chromachord.R
 import id.chromachord.analysis.AudioBudget
+import id.chromachord.analysis.ChordDraft
 import id.chromachord.analysis.Engine
 import id.chromachord.analysis.Report
+import id.chromachord.analysis.ReportEdit
 import id.chromachord.analysis.Segment
 import id.chromachord.analysis.deviceTotalRamBytes
 import id.chromachord.audio.AudioTooLongException
@@ -105,6 +115,10 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     var elapsed by remember { mutableIntStateOf(0) }
     var reloadKey by remember { mutableIntStateOf(0) }
     var showSheet by remember { mutableStateOf(false) }
+    var editingIndex by remember { mutableIntStateOf(-1) }
+    var editSnapshot by remember { mutableStateOf<String?>(null) }
+    var simplifyBeforeEdit by remember { mutableStateOf(false) }
+    var confirmReanalyze by remember { mutableStateOf(false) }
 
     // Read once: RAM does not change, and the limit has to be known before the
     // first decode so an over-long file is refused instead of analysed.
@@ -339,16 +353,30 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
         if (wasPlaying) runCatching { player.start() }
     }
 
+    // The chart follows the audio, not a 100 ms timer: the timer made the
+    // playhead stutter and the chord highlight arrive late. Reading the player
+    // every third frame (~30 Hz) is smooth enough for a bar and keeps the
+    // binder traffic low. The effect restarts when playback stops, which is how
+    // the loop ends.
     LaunchedEffect(playing, prepared) {
-        if (!prepared) return@LaunchedEffect
-        while (playing) {
-            positionSec = player.currentPosition / 1000f
-            delay(100)
+        if (!prepared || !playing) return@LaunchedEffect
+        var lastRead = 0L
+        while (true) {
+            withFrameMillis { frameTime ->
+                if (frameTime - lastRead >= POSITION_READ_MS) {
+                    lastRead = frameTime
+                    positionSec = player.currentPosition / 1000f
+                }
+            }
         }
     }
 
-    val segmentIndex = report?.segmentIndexAt(positionSec.toDouble()) ?: -1
+    val segmentIndex by remember(report) {
+        derivedStateOf { report?.segmentIndexAt(positionSec.toDouble()) ?: -1 }
+    }
     val currentSegment: Segment? = report?.segments?.getOrNull(segmentIndex)
+    val pulse = rememberChordPulse(active = playing && currentSegment != null)
+    val position: () -> Double = { positionSec.toDouble() }
 
     val togglePlayback = {
         if (prepared) {
@@ -376,6 +404,119 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             val millis = (seconds.coerceIn(0.0, durationSec.toDouble()) * 1000).toInt()
             player.seekTo(millis)
             positionSec = millis / 1000f
+        }
+    }
+
+    // Hand edits rewrite the cached report; the engine then rebuilds the guitar
+    // diagrams, which are derived from the segments. A diagram is matched by
+    // root, type and bass, so a stale one would win over the new chord.
+    suspend fun regenerate(raw: String): String? = withContext(Dispatchers.Default) {
+        runCatching { Engine.arrange(raw, 0, 0, false, true) }.getOrNull()
+    }
+
+    val editedCount = report?.segments?.count { it.typeSource == "manual" } ?: 0
+
+    val openEditor: (Int) -> Unit = { index ->
+        val loaded = report
+        if (loaded != null && index in loaded.segments.indices) {
+            // The picker offers the real types; simple mode would collapse the
+            // one the user just chose back to a triad. Cancelling puts the
+            // switch back where it was.
+            simplifyBeforeEdit = simplify
+            if (simplify) simplify = false
+            editSnapshot = baseJson
+            editingIndex = index
+        }
+    }
+
+    // Cancel restores the report as it was when the sheet opened, which also
+    // undoes a split made from inside it.
+    val closeEditor: () -> Unit = {
+        editSnapshot?.let { baseJson = it }
+        simplify = simplifyBeforeEdit
+        editSnapshot = null
+        editingIndex = -1
+    }
+
+    val saveDraft: (ChordDraft) -> Unit = { draft ->
+        val base = baseJson
+        val index = editingIndex
+        editSnapshot = null
+        editingIndex = -1
+        if (base != null && index >= 0) {
+            scope.launch {
+                val raw = withContext(Dispatchers.Default) {
+                    runCatching {
+                        ReportEdit.edit(base, index, draft, transpose - capo)
+                    }.getOrNull()
+                }
+                val ready = raw?.let { regenerate(it) }
+                if (ready != null) {
+                    baseJson = ready
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            Report.parse(ready).let {
+                                store.saveEditedReport(songId, it.preview(), ready)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val splitHere: () -> Unit = {
+        val base = baseJson
+        val index = editingIndex
+        val segment = report?.segments?.getOrNull(index)
+        if (base != null && index >= 0 && segment != null) {
+            val point = ReportEdit.splitPoint(
+                segment.startSec,
+                segment.endSec,
+                positionSec.toDouble(),
+            )
+            val raw = point?.let { ReportEdit.split(base, index, it) }
+            if (raw != null) {
+                scope.launch {
+                    val ready = regenerate(raw)
+                    if (ready != null) {
+                        baseJson = ready
+                        // The sheet follows the new right-hand chord, whose
+                        // editor the user is about to fill in.
+                        editingIndex = index + 1
+                    }
+                }
+            }
+        }
+    }
+
+    val mergePrevious: () -> Unit = {
+        val base = baseJson
+        val index = editingIndex
+        val raw = if (base != null && index > 0) {
+            ReportEdit.mergeWithPrevious(base, index)
+        } else {
+            null
+        }
+        if (raw != null) {
+            scope.launch {
+                val ready = regenerate(raw)
+                if (ready != null) {
+                    baseJson = ready
+                    editingIndex = index - 1
+                }
+            }
+        }
+    }
+
+    val reanalyze: () -> Unit = {
+        scope.launch {
+            withContext(Dispatchers.IO) { store.clearAnalysis(songId) }
+            baseJson = null
+            report = null
+            editingIndex = -1
+            editSnapshot = null
+            reloadKey++
         }
     }
 
@@ -410,6 +551,14 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                 },
                 actions = {
                     if (report != null) {
+                        if (currentSegment != null) {
+                            IconButton(onClick = { openEditor(segmentIndex) }) {
+                                Icon(
+                                    Icons.Filled.Edit,
+                                    contentDescription = stringResource(R.string.cd_edit_chord),
+                                )
+                            }
+                        }
                         IconButton(onClick = { showSheet = true }) {
                             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.cd_display))
                         }
@@ -456,19 +605,32 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                         index = segmentIndex,
                         report = loaded,
                         capo = capo,
+                        playing = playing,
+                        pulse = pulse,
+                        position = position,
+                        onEdit = if (currentSegment != null) {
+                            { openEditor(segmentIndex) }
+                        } else {
+                            null
+                        },
                     )
                     ChordChart(
                         report = loaded,
                         currentIndex = segmentIndex,
                         playing = playing,
+                        pulse = pulse,
+                        position = position,
                         onSeek = seekTo,
+                        onEdit = openEditor,
                     )
                     HorizontalDivider()
                     ChordList(
                         report = loaded,
                         currentIndex = segmentIndex,
                         playing = playing,
+                        position = position,
                         onSeek = seekTo,
+                        onEdit = openEditor,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -487,14 +649,55 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             onSimplify = { simplify = it },
             onOnBass = { onBass = it },
             onReanalyze = {
-                scope.launch {
-                    withContext(Dispatchers.IO) { store.clearAnalysis(songId) }
-                    baseJson = null
-                    report = null
-                    reloadKey++
-                }
+                showSheet = false
+                // A hand edit is the only thing a re-analysis destroys, so it is
+                // the only case that asks first.
+                if (editedCount > 0) confirmReanalyze = true else reanalyze()
             },
             onDismiss = { showSheet = false },
+        )
+    }
+
+    if (confirmReanalyze) {
+        AlertDialog(
+            onDismissRequest = { confirmReanalyze = false },
+            title = { Text(stringResource(R.string.reanalyze_edits_title)) },
+            text = { Text(stringResource(R.string.reanalyze_edits_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmReanalyze = false
+                        reanalyze()
+                    },
+                ) {
+                    Text(stringResource(R.string.action_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReanalyze = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    val editSegment = report?.segments?.getOrNull(editingIndex)
+    if (editingIndex >= 0 && editSegment != null && report != null) {
+        ChordEditSheet(
+            segment = editSegment,
+            index = editingIndex,
+            total = report!!.segments.size,
+            isManual = editSegment.typeSource == "manual",
+            canSplit = ReportEdit.splitPoint(
+                editSegment.startSec,
+                editSegment.endSec,
+                positionSec.toDouble(),
+            ) != null,
+            canMerge = editingIndex > 0,
+            onSave = saveDraft,
+            onSplit = splitHere,
+            onMerge = mergePrevious,
+            onDismiss = closeEditor,
         )
     }
 }
@@ -505,59 +708,133 @@ private fun CurrentChordCard(
     index: Int,
     report: Report,
     capo: Int,
+    playing: Boolean,
+    pulse: () -> Float,
+    position: () -> Double,
+    onEdit: (() -> Unit)?,
 ) {
+    val corner = 12.dp
+    val glowing = playing && segment != null
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+            .then(
+                if (glowing) {
+                    Modifier.chordGlow(corner, MaterialTheme.colorScheme.primary, pulse)
+                } else {
+                    Modifier
+                },
+            ),
+        shape = RoundedCornerShape(corner),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    segment?.displayName ?: stringResource(R.string.placeholder_dash),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    if (segment == null) {
-                        stringResource(R.string.placeholder_dash)
-                    } else {
-                        stringResource(
-                            R.string.chord_of_total,
-                            index + 1,
-                            report.segments.size,
-                            formatTime(segment.startSec),
-                            formatTime(segment.endSec),
-                        )
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (segment != null && segment.typeSource == "nearest") {
+        Column {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 4.dp, top = 16.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                ) {
                     Text(
-                        stringResource(R.string.nearest_estimate, segment.rawLabel),
+                        segment?.displayName ?: stringResource(R.string.placeholder_dash),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        if (segment == null) {
+                            stringResource(R.string.placeholder_dash)
+                        } else {
+                            stringResource(
+                                R.string.chord_of_total,
+                                index + 1,
+                                report.segments.size,
+                                formatTime(segment.startSec),
+                                formatTime(segment.endSec),
+                            )
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (segment != null) {
+                        RemainingTime(segment.endSec, position)
+                    }
+                    if (segment != null && segment.typeSource == "nearest") {
+                        Text(
+                            stringResource(R.string.nearest_estimate, segment.rawLabel),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (segment != null && segment.typeSource == "manual") {
+                        Text(
+                            stringResource(R.string.manual_edit),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                ChordDiagramStrip(
+                    diagram = segment?.let { report.diagramFor(it) },
+                    capo = capo,
+                    modifier = Modifier.width(156.dp),
+                )
+                if (onEdit != null) {
+                    IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            Icons.Filled.Edit,
+                            contentDescription = stringResource(R.string.cd_edit_chord),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
-            ChordDiagramStrip(
-                diagram = segment?.let { report.diagramFor(it) },
-                capo = capo,
-                modifier = Modifier.width(176.dp),
-            )
+            if (segment != null) {
+                ChordProgressBar(
+                    progress = { segment.progressAt(position()) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                    height = 4.dp,
+                )
+            }
         }
     }
 }
+
+/**
+ * The seconds left in this chord, refreshed only when the printed value changes.
+ *
+ * The clock is read inside this child, so the playback position never
+ * recomposes the card and its diagram. The value is quantised the way
+ * [formatSeconds] rounds, so a tenth that would print the same does not start a
+ * recomposition either.
+ */
+@Composable
+private fun RemainingTime(endSec: Double, position: () -> Double) {
+    val tenths by remember(endSec) {
+        derivedStateOf {
+            val left = (endSec - position()).coerceAtLeast(0.0)
+            if (left < 10.0) (left * 10).toInt() else left.toInt() * 10
+        }
+    }
+    Text(
+        stringResource(R.string.remaining_seconds, formatSeconds(tenths / 10.0)),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+/** How often the playhead is read from the player while it runs, in ms. */
+private const val POSITION_READ_MS = 33L
 
 /** How wide one second of audio is in the chart, in dp. */
 private const val SECONDS_TO_DP = 24f
@@ -568,12 +845,16 @@ private val MIN_CHORD_WIDTH = 56.dp
 /** A held chord should not push everything else off the screen. */
 private val MAX_CHORD_WIDTH = 220.dp
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChordChart(
     report: Report,
     currentIndex: Int,
     playing: Boolean,
+    pulse: () -> Float,
+    position: () -> Double,
     onSeek: (Double) -> Unit,
+    onEdit: (Int) -> Unit,
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(currentIndex, playing) {
@@ -591,11 +872,12 @@ private fun ChordChart(
             val isCurrent = index == currentIndex
             val width = (segment.durationSec.toFloat() * SECONDS_TO_DP).dp
                 .coerceIn(MIN_CHORD_WIDTH, MAX_CHORD_WIDTH)
-            Column(
+            val shape = RoundedCornerShape(10.dp)
+            Box(
                 Modifier
                     .width(width)
                     .height(64.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(shape)
                     .background(
                         if (isCurrent) {
                             MaterialTheme.colorScheme.primaryContainer
@@ -603,35 +885,64 @@ private fun ChordChart(
                             MaterialTheme.colorScheme.surfaceContainer
                         },
                     )
-                    .clickable { onSeek(segment.startSec) }
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                    .then(
+                        if (isCurrent && playing) {
+                            Modifier.chordGlow(10.dp, MaterialTheme.colorScheme.primary, pulse)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    // A tap seeks, a long press edits. The block is too small to
+                    // carry an edit button of its own.
+                    .combinedClickable(
+                        onClick = { onSeek(segment.startSec) },
+                        onLongClick = { onEdit(index) },
+                    ),
             ) {
-                Text(
-                    segment.displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    stringResource(R.string.chord_duration, formatSeconds(segment.durationSec)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        segment.displayName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        stringResource(R.string.chord_duration, formatSeconds(segment.durationSec)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                if (isCurrent) {
+                    ChordProgressBar(
+                        progress = { segment.progressAt(position()) },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth(),
+                        height = 3.dp,
+                    )
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChordList(
     report: Report,
     currentIndex: Int,
     playing: Boolean,
+    position: () -> Double,
     onSeek: (Double) -> Unit,
+    onEdit: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -647,45 +958,99 @@ private fun ChordList(
     ) {
         itemsIndexed(report.segments) { index, segment ->
             val isCurrent = index == currentIndex
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
                     .background(
                         if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                    )
-                    .clickable { onSeek(segment.startSec) }
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    ),
             ) {
-                Text(
-                    "%02d".format(index + 1),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(30.dp),
-                )
-                Text(
-                    formatTime(segment.startSec),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(52.dp),
-                )
-                Text(
-                    segment.displayName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    stringResource(R.string.chord_duration, formatSeconds(segment.durationSec)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            onClick = { onSeek(segment.startSec) },
+                            onLongClick = { onEdit(index) },
+                        )
+                        .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "%02d".format(index + 1),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(30.dp),
+                    )
+                    Text(
+                        formatTime(segment.startSec),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(52.dp),
+                    )
+                    if (segment.typeSource == "manual") ManualMarker()
+                    Text(
+                        segment.displayName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        stringResource(R.string.chord_duration, formatSeconds(segment.durationSec)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    IconButton(
+                        onClick = { onEdit(index) },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            Icons.Filled.Edit,
+                            contentDescription = stringResource(R.string.cd_edit_chord),
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                // The slot is always reserved so a row does not grow and shrink
+                // as the playhead moves through the list.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isCurrent) {
+                        // In the list the bar marks the position but does not
+                        // glow: one bright thing at a time is enough.
+                        ChordProgressBar(
+                            progress = { segment.progressAt(position()) },
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 2.dp,
+                            glow = false,
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+/** A dot that marks a chord set by hand rather than by the engine. */
+@Composable
+private fun ManualMarker() {
+    val label = stringResource(R.string.manual_edit)
+    Box(
+        Modifier
+            .padding(end = 6.dp)
+            .size(6.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .semantics { contentDescription = label },
+    )
 }
 
 @Composable

@@ -132,6 +132,30 @@ class ReportTest {
     }
 
     @Test
+    fun `progress runs from zero to one across a segment`() {
+        val segment = fixtureReport().segments.first()
+        assertEquals(0f, segment.progressAt(segment.startSec - 1.0), 1e-6f)
+        assertEquals(0f, segment.progressAt(segment.startSec), 1e-6f)
+        assertEquals(0.5f, segment.progressAt((segment.startSec + segment.endSec) / 2), 1e-3f)
+        assertEquals(1f, segment.progressAt(segment.endSec), 1e-6f)
+        assertEquals(1f, segment.progressAt(segment.endSec + 5.0), 1e-6f)
+    }
+
+    @Test
+    fun `a zero length segment reads as complete instead of flickering`() {
+        val segment = Segment(
+            startSec = 2.0,
+            endSec = 2.0,
+            root = 0,
+            type = "Maj",
+            bass = null,
+            rawLabel = "manual",
+            typeSource = "manual",
+        )
+        assertEquals(1f, segment.progressAt(2.0), 1e-6f)
+    }
+
+    @Test
     fun `a v2 report still parses`() {
         // Old cached analyses carry a `rhythm` block the app no longer reads;
         // the segments are unchanged, so a re-analysis is not needed.

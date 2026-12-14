@@ -147,6 +147,22 @@ class SongStore(context: Context) :
         writableDatabase.update("songs", values, "id = ?", arrayOf(id.toString()))
     }
 
+    /**
+     * Replace a cached report after a hand edit.
+     *
+     * Unlike [saveAnalysis] this leaves `analyzed_at` alone: editing a chord is
+     * not a new analysis, and the library would otherwise reshuffle every time
+     * a chord is corrected. The preview is rebuilt because an edited chord may
+     * be one of the four the library row names.
+     */
+    fun saveEditedReport(id: Long, preview: String, reportJson: String) {
+        val values = ContentValues().apply {
+            put("preview", preview)
+            put("report_json", reportJson)
+        }
+        writableDatabase.update("songs", values, "id = ?", arrayOf(id.toString()))
+    }
+
     fun delete(id: Long) {
         writableDatabase.delete("songs", "id = ?", arrayOf(id.toString()))
     }

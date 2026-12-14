@@ -109,6 +109,9 @@ Aturan:
 - `type` memakai nama kanonik dari Lampiran A (mis. `"min7"`, `"7sus4"`).
 - `bass` hanya diisi bila bass ≠ root.
 - `confidence` ∈ [0,1]; bila model tidak menghasilkan probabilitas, isi `null`.
+- `typeSource` ∈ `exact | nearest | no-chord | manual` mencatat asal tipe chord.
+  `manual` ditulis oleh aplikasi saat pengguna menyunting chord sendiri; sejak
+  itu label kamus tidak berlaku lagi dan `rawLabel` menjadi `"manual"`.
 
 ### 2.3 Encoding kode chord (opsional, untuk kompatibilitas)
 

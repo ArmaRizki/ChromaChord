@@ -197,9 +197,9 @@ membuang blok `version-control-info.textproto` yang mencatat commit asalnya.
 
 | Berkas | Isi |
 | --- | --- |
-| `dist/ChromaChord-1.1.2-release.apk` | 26,2 MB, arm64-v8a saja, bertanda tangan |
-| `dist/ChromaChord-1.1.2-release.aab` | 27,0 MB, untuk Play Store |
-| `dist/mapping-1.1.2/mapping.txt` | 23,1 MB, peta deobfuscation untuk crash report R8 |
+| `dist/ChromaChord-1.1.3-release.apk` | 26,3 MB, arm64-v8a saja, bertanda tangan |
+| `dist/ChromaChord-1.1.3-release.aab` | 27,0 MB, untuk Play Store |
+| `dist/mapping-1.1.3/mapping.txt` | 24,0 MB, peta deobfuscation untuk crash report R8 |
 
 `mapping.txt` harus diunggah bersama setiap AAB; tanpanya stack trace rilis
 hanya berisi nama kelas hasil obfuscation. Peta disimpan per versi di
@@ -295,6 +295,44 @@ Aturannya sekarang ada di `audio/PlaybackPitch`, dan tesnya di
 - kalau pitch ditolak perangkat, nama akor tetap mengikuti transpose dan
   `pitch_unsupported` muncul di bilah pemutar.
 
+## Kemajuan pemutaran
+
+Posisi dibaca dari `MediaPlayer` lewat `withFrameMillis` setiap ±33 ms, bukan
+timer 100 ms yang membuat sorotan akor tertinggal. Indeks segmen dihitung dengan
+`derivedStateOf`, jadi layar hanya dikomposisi ulang saat akornya berganti.
+
+Bar kemajuan dan bingkai berpendar membaca posisi di fase gambar
+(`ui/ChordProgress.kt`), sehingga yang digambar ulang 30 kali per detik hanya
+satu bar kecil, bukan seluruh bagan. Akor yang berbunyi memakai bingkai
+berpendar di kartu akor dan di bagan, bar tipis di bawah blok, dan bar tanpa
+pendar di baris daftar.
+
+## Menyunting akor
+
+Mesin bisa salah, dan tidak semua lagu menuliskan akornya. Karena itu tiap akor
+bisa diganti namanya, dipotong jadi dua, atau digabung dengan akor sebelumnya.
+Sumber kebenaran tetap laporan JSON mesin, bukan struktur UI tersendiri.
+
+- `analysis/ReportEdit.kt` bekerja pada JSON: ganti root/jenis/bass, `split` di
+  satu detik, `merge` ke akor sebelumnya. Ketiganya menyentuh satu segmen saja,
+  jadi timeline tetap bersambung tanpa celah.
+- Segmen yang disunting ditandai `typeSource: "manual"` dan `rawLabel:
+  "manual"`, lalu diberi penanda "Diedit manual". Nilainya ada di
+  `ct-taxonomy::TypeSource`, jadi `libct_jni.so` ikut dibangun ulang saat varian
+  ini ditambahkan.
+- Suntingan disimpan dalam pitch analisis. Yang dipilih pengguna adalah pitch
+  tampilan, dan `displayOffset = transpose - capo` dipakai untuk
+  mengembalikannya; karena itu transpose dan capo tetap bekerja sesudah akor
+  disunting.
+- Setiap suntingan membuang `diagrams` lalu meminta `ct-arrange` membuatnya
+  ulang. Diagram dicocokkan lewat root/jenis/bass, jadi diagram lama akan menang
+  di layar kalau dibiarkan.
+- Batal mengembalikan JSON seperti saat lembar dibuka, termasuk potongan yang
+  dibuat dari dalam lembar itu. Analisis ulang tetap bisa, tetapi bertanya lebih
+  dulu kalau ada segmen manual.
+- Mode sederhana dimatikan saat lembar dibuka, karena penyederhanaan akan
+  meruntuhkan jenis yang baru dipilih; membatalkan mengembalikan sakelarnya.
+
 ## Teks antarmuka
 
 Semua teks yang dilihat pengguna ada di `src/main/res/values/strings.xml`, bukan
@@ -320,9 +358,10 @@ karena bahasa Indonesia tidak mengubah bentuk kata benda setelah bilangan
 .\gradlew.bat :chromachord:testDebugUnitTest
 ```
 
-42 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
-(`../chordcore/fixtures/song-300s.json`), penamaan 36 tipe akor, format waktu,
-batas durasi, dan aturan kapan pitch boleh dikirim ke pemutar
+58 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
+(`../chordcore/fixtures/song-300s.json`), suntingan laporan (ganti, potong,
+gabung, dan konversi pitch tampilan ke pitch analisis), penamaan 36 tipe akor,
+format waktu, batas durasi, dan aturan kapan pitch boleh dikirim ke pemutar
 (`PlaybackPitch`). Tes memakai `org.json` asli, karena `org.json` di Android
 adalah stub yang melempar di JVM.
 

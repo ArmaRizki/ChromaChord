@@ -77,6 +77,13 @@ class NamingTest {
     }
 
     @Test
+    fun `the picker list is the engine order`() {
+        // `ALL_CHORD_TYPES` drives the edit sheet; a type missing there could
+        // never be chosen by hand.
+        assertEquals(types, ALL_CHORD_TYPES)
+    }
+
+    @Test
     fun `every type has a suffix`() {
         // `typeSuffix` falls through to the raw type for anything it has not
         // been taught; nothing in the taxonomy may reach that branch.

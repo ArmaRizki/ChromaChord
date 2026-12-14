@@ -54,6 +54,27 @@
     <string name="chord_of_total" tools:ignore="PluralsCandidate">Akor %1$d dari %2$d · %3$s–%4$s</string>
     <string name="chord_duration" tools:ignore="PluralsCandidate">%1$s dtk</string>
     <string name="nearest_estimate">Perkiraan terdekat dari %1$s</string>
+    <string name="remaining_seconds" tools:ignore="PluralsCandidate">sisa %1$s dtk</string>
+    <string name="manual_edit">Diedit manual</string>
+
+    <!-- Chord editing: change, split and merge -->
+    <string name="action_edit_chord">Ubah akor</string>
+    <string name="edit_title">Ubah akor</string>
+    <string name="edit_root">Nada dasar</string>
+    <string name="edit_type">Jenis akor</string>
+    <string name="edit_bass">Bass</string>
+    <string name="edit_bass_none">Tanpa bass</string>
+    <string name="edit_nc">N.C.</string>
+    <string name="edit_split">Tambah akor di posisi pemutar</string>
+    <string name="edit_split_hint">Pemutar dipotong di posisinya sekarang; kalau terlalu dekat ujung, potongan diambil di tengah.</string>
+    <string name="edit_merge">Gabung ke akor sebelumnya</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="reanalyze_edits_title">Analisis ulang?</string>
+    <string name="reanalyze_edits_message">Suntingan akor akan hilang dan diganti hasil mesin.</string>
+    <string name="action_continue">Lanjutkan</string>
+    <string name="cd_edit_chord">Ubah akor ini</string>
+    <string name="cd_add_chord">Tambah akor</string>
     <string name="error_playback">Audio tidak bisa diputar: %1$s</string>
     <string name="error_playback_start">Pemutaran tidak bisa dimulai.</string>
     <string name="pitch_unsupported">Nada audio tidak bisa diubah di perangkat ini. Nama akor tetap mengikuti transpose.</string>

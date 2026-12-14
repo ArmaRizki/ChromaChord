@@ -2,7 +2,7 @@
 
 Dokumen ini membandingkan mesin deteksi akor ChromaChord dengan proyek rujukan
 LV-Chordia, menjelaskan kenapa hasilnya terasa kurang akurat dan kurang detail,
-dan mencatat apa yang sudah diperbaiki di versi 1.1.2.
+dan mencatat apa yang sudah diperbaiki di versi 1.1.2 dan 1.1.3.
 
 Rujukan yang dipakai: LV-Chordia `master` pada commit `91f77c5f`. Port JavaScript
 (`js/`) adalah acuan langsung implementasi ChromaChord; versi Python adalah
@@ -24,7 +24,7 @@ Penyebabnya ada empat, berurut menurut besar dampaknya:
 | # | Penyebab | Akibat yang terlihat | Status |
 |---|---|---|---|
 | 1 | Taksonomi menyusut: `11` dan `13` dipaksa jadi `7/9` dan `7/13` | Akor terdengar lengkap, tulisan hanya 4–5 nada | **Diperbaiki di 1.1.2** |
-| 2 | Jam pemutaran UI diperbarui tiap 100 ms | Sorotan akor tertinggal/tergeser saat lagu berjalan | Belum (rekomendasi §6) |
+| 2 | Jam pemutaran UI diperbarui tiap 100 ms | Sorotan akor tertinggal/tergeser saat lagu berjalan | **Diperbaiki di 1.1.3** |
 | 3 | Grid frame 23,2 ms | Perpindahan akor membulat ke frame terdekat | Bawaan desain |
 | 4 | Laporan lama tersimpan di cache | Perbaikan mesin tidak terlihat pada lagu yang sudah dianalisis | **Diperbaiki di 1.1.2** |
 
@@ -126,9 +126,14 @@ migrasinya hanya menghapus laporan yang label mentahnya berakhir `:11` atau
 
 Berurut menurut rasio manfaat/biaya, tanpa mengubah arsitektur Rust:
 
-1. **Ikuti posisi pemutar, jangan polling.** Ganti `delay(100)` dengan
+1. **Ikuti posisi pemutar, jangan polling.** ~~Ganti `delay(100)` dengan
    `player.currentPosition` yang dibaca di dalam animasi/frame callback, atau
-   pakai `withFrameNanos`. Perubahan kecil, efeknya paling terasa.
+   pakai `withFrameNanos`.~~ **Selesai di 1.1.3**: posisi dibaca lewat
+   `withFrameMillis` setiap ±33 ms, indeks segmen dihitung dengan
+   `derivedStateOf` (jadi layar tidak dikomposisi ulang tiap frame), dan bar
+   kemajuan serta bingkai berpendar membaca posisi di fase gambar. Efek
+   sampingnya: bar kemajuan, sisa waktu akor, dan penanda akor yang diedit
+   manual, semuanya butuh angka yang sama.
 2. **Tampilkan `typeSource` sebagai informasi, bukan peringatan.** Setelah 1.1.2,
    `nearest` praktis hanya muncul untuk himpunan nada aneh; teks "perkiraan
    terdekat" bisa tetap ada tetapi tidak perlu menonjol.
