@@ -123,8 +123,8 @@
         },
         "typeSource": {
           "type": "string",
-          "enum": ["exact", "nearest", "no-chord"],
-          "description": "exact: label kamus setara dengan tipe ini. nearest: dipilih lewat jarak pitch-class. no-chord: sentinel N."
+          "enum": ["exact", "nearest", "no-chord", "manual"],
+          "description": "exact: label kamus setara dengan tipe ini. nearest: dipilih lewat jarak pitch-class. no-chord: sentinel N. manual: diisi sendiri lewat fitur edit akor."
         },
         "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
       }

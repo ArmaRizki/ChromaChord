@@ -509,6 +509,33 @@ mod tests {
     }
 
     #[test]
+    fn a_hand_edited_segment_keeps_its_source() {
+        // The app rewrites a segment by hand and marks it `manual`. That value
+        // has to parse, survive an arrangement, and keep its type: the whole
+        // edit feature rests on it.
+        let mut edited = simple();
+        edited.segments[0].chord_type = ChordType::Maj7;
+        edited.segments[0].raw_label = "manual".into();
+        edited.segments[0].type_source = TypeSource::Manual;
+
+        let json = serde_json::to_string(&edited).expect("serialises");
+        assert!(json.contains("\"manual\""));
+        let back: Report = serde_json::from_str(&json).expect("deserialises");
+
+        let arranged = arrange(
+            &back,
+            &Arrangement {
+                transpose: 3,
+                ..Arrangement::default()
+            },
+        )
+        .expect("valid");
+        assert_eq!(arranged.segments[0].type_source, TypeSource::Manual);
+        assert_eq!(arranged.segments[0].chord_type, ChordType::Maj7);
+        assert_eq!(arranged.segments[0].raw_label, "manual");
+    }
+
+    #[test]
     fn out_of_range_options_are_rejected() {
         let report = simple();
         for transpose in [-7i8, 7, -128] {

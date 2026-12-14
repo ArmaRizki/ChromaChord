@@ -222,7 +222,7 @@ impl<'de> serde::Deserialize<'de> for ChordType {
     }
 }
 
-/// How a dictionary entry reached its [`ChordType`].
+/// Where a segment's [`ChordType`] came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeSource {
     /// The dictionary's pitches are exactly this type's pitches.
@@ -231,6 +231,8 @@ pub enum TypeSource {
     Nearest,
     /// The dictionary's no-chord sentinel.
     NoChord,
+    /// Set by hand in the app, so the dictionary says nothing about it.
+    Manual,
 }
 
 impl Serialize for TypeSource {
@@ -239,6 +241,7 @@ impl Serialize for TypeSource {
             TypeSource::Exact => "exact",
             TypeSource::Nearest => "nearest",
             TypeSource::NoChord => "no-chord",
+            TypeSource::Manual => "manual",
         };
         serializer.serialize_str(text)
     }
@@ -251,6 +254,7 @@ impl<'de> serde::Deserialize<'de> for TypeSource {
             "exact" => Ok(TypeSource::Exact),
             "nearest" => Ok(TypeSource::Nearest),
             "no-chord" => Ok(TypeSource::NoChord),
+            "manual" => Ok(TypeSource::Manual),
             other => Err(serde::de::Error::custom(format!(
                 "unknown type source {other:?}"
             ))),
@@ -511,6 +515,24 @@ mod tests {
     fn a_missing_root_or_fifth_still_finds_a_power_chord() {
         assert_eq!(classify_intervals(&[0, 7]), (ChordType::OneFive, TypeSource::Exact));
         assert_eq!(classify_intervals(&[0]), (ChordType::OneEight, TypeSource::Exact));
+    }
+
+    #[test]
+    fn every_type_source_round_trips_through_json() {
+        for source in [
+            TypeSource::Exact,
+            TypeSource::Nearest,
+            TypeSource::NoChord,
+            TypeSource::Manual,
+        ] {
+            let json = serde_json::to_string(&source).expect("serialises");
+            let back: TypeSource = serde_json::from_str(&json).expect("deserialises");
+            assert_eq!(back, source);
+        }
+        assert_eq!(
+            serde_json::to_string(&TypeSource::Manual).unwrap(),
+            "\"manual\""
+        );
     }
 
     #[test]

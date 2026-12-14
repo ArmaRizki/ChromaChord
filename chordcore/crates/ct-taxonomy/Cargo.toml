@@ -7,3 +7,6 @@ description = "Map LV-Chordia chord shapes onto the app's chord types"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
