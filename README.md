@@ -29,15 +29,16 @@ di [`chromachord/design/`](chromachord/design/).
 Ada, sesuai kebutuhan:
 
 - analisis akor dari berkas audio pilihan pengguna (SAF), tanpa unggah
-- bagan akor per akor (satu blok per akor, dengan durasinya) + daftar akor, playhead saat diputar
+- kartu akor besar + daftar akor berisi waktu mulai dan durasi, playhead saat diputar
+- loop rentang beberapa akor dan kecepatan putar 0,5×–1,5× tanpa mengubah nada
 - diagram akor gitar (voicing dicari saat runtime, bukan dibundel)
 - transpose −6..+6 yang ikut menggeser nada audio, capo 0..7 yang ikut menggeser nama akor, penyederhanaan akor, akor on-bass
 - pustaka lagu yang pernah dianalisis
 
 Deteksi birama, tempo, dan ketukan **tidak ada**, dan itu disengaja: satu-satunya
 sinyal ritmis yang dimiliki mesin adalah kapan akor berganti, dan dari situ
-meter 4/4 tidak bisa dibedakan dari 3/4. Bagan sekarang adalah daftar segmen akor
-apa adanya. Alasannya di
+meter 4/4 tidak bisa dibedakan dari 3/4. Tampilannya sekarang hanya kartu akor
+dan daftar segmen akor apa adanya. Alasannya di
 [`chordcore/README.md`](chordcore/README.md#why-there-is-no-beat-grid).
 
 Ada satu batasan yang disengaja: durasi lagu dibatasi menurut RAM perangkat
@@ -76,9 +77,9 @@ desain ada di [`chordcore/README.md`](chordcore/README.md).
 
 | Berkas | Ukuran | Untuk |
 | --- | --- | --- |
-| `ChromaChord-1.1.1-release.apk` | 26,2 MB | dipasang di ponsel (arm64), bertanda tangan |
-| `ChromaChord-1.1.1-release.aab` | 27,0 MB | unggah ke Play Store |
-| `mapping-1.1.1/mapping.txt` | 23,1 MB | deobfuscation crash report rilis |
+| `ChromaChord-1.1.4-release.apk` | 26,3 MB | dipasang di ponsel (arm64), bertanda tangan |
+| `ChromaChord-1.1.4-release.aab` | 27,1 MB | unggah ke Play Store |
+| `mapping-1.1.4/mapping.txt` | 24,3 MB | deobfuscation crash report rilis |
 
 Versi rilis ditandatangani `chromachord-upload.jks` di root repo. Kunci itu
 harus dicadangkan; lihat bagian penandatanganan di

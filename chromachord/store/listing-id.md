@@ -14,21 +14,26 @@ ChromaChord – Akor Lagu
 ## Deskripsi singkat (maks. 80)
 
 ```
-Ubah audio jadi bagan akor, satu akor satu blok. Semua diproses di ponsel.
+Ubah audio jadi bagan akor. Ulangi bagian sulit dan pelankan tempo di ponsel.
 ```
 
-74 karakter.
+77 karakter.
 
 ## Deskripsi lengkap (maks. 4000)
 
 ```
-ChromaChord membaca berkas audio dan menampilkan akor yang dimainkan, satu akor satu blok, lengkap dengan durasinya. Semua dikerjakan di ponsel Anda: tidak ada unggahan, tidak ada akun, dan aplikasi ini tidak meminta izin internet.
+ChromaChord membaca berkas audio dan menampilkan akor yang dimainkan, akor demi akor, lengkap dengan durasinya. Semua dikerjakan di ponsel Anda: tidak ada unggahan, tidak ada akun, dan aplikasi ini tidak meminta izin internet.
 
-BAGAN AKOR PER AKOR
-• Akor tampil sebagai bagan yang bisa digulir, satu kotak per akor, dengan nama akor dan berapa detik akor itu berbunyi.
-• Ketuk akor mana pun untuk melompat ke bagian itu.
-• Daftar akor di bawahnya menunjukkan waktu mulai dan durasi tiap akor.
+AKOR PER AKOR
+• Kartu akor besar menunjukkan akor yang sedang berbunyi, diagram gitarnya, dan sisa waktunya.
+• Daftar akor di bawahnya berisi waktu mulai dan durasi tiap akor; ketuk satu baris untuk melompat ke sana.
+• Tekan lama sebuah akor untuk mengganti namanya, memotongnya jadi dua, atau menggabungkannya.
 • Diagram gitar untuk setiap akor, dicari saat itu juga, bukan dari tabel tetap.
+
+PUTAR ULANG BAGIAN SULIT
+• Tandai rentang beberapa akor sebagai loop; pemutar kembali ke awal rentang itu terus-menerus.
+• Pelankan sampai 0,5× atau percepat sampai 1,5× tanpa mengubah nada.
+• Garis waktu sepanjang lagu menunjukkan posisi dan rentang loop; ketuk atau geser untuk melompat.
 
 SESUAIKAN DENGAN CARA ANDA BERMAIN
 • Transpose naik atau turun sampai 6 semitone. Nada audio ikut bergeser, jadi bagan dan rekaman tetap di kunci yang sama.
@@ -39,7 +44,7 @@ SESUAIKAN DENGAN CARA ANDA BERMAIN
 CARA PAKAI
 1. Ketuk Tambah, lalu pilih berkas audio dari penyimpanan.
 2. Tunggu analisis selesai. Lagu lima menit biasanya butuh sekitar satu menit.
-3. Buka lagunya, lihat bagan akornya, lalu putar untuk mengikuti playhead.
+3. Buka lagunya, lalu putar dan ikuti akor yang tersorot.
 
 PRIVASI
 • Audio tidak diunggah dan tidak disalin ke dalam aplikasi; berkas tetap di tempatnya.
@@ -61,25 +66,15 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
+Versi 1.1.4
+• Bagan akor mendatar diganti daftar akor yang lebih lega: waktu mulai dan durasi
+• Kartu akor, garis waktu, dan tombol putar diperbesar
+• Tombol ubah dihapus; tekan lama akor untuk menyuntingnya
+• Loop beberapa akor sekaligus, dan kecepatan putar 0,5×–1,5×
+
 Versi 1.1.3
-• Akor bisa diubah sendiri: ganti nada dasar, jenis, dan bass
-• Akor bisa dipotong jadi dua atau digabung dengan akor sebelumnya
-• Akor yang sedang berbunyi ditandai bingkai berpendar dan bar kemajuan
-• Sisa waktu akor yang sedang berbunyi ikut ditampilkan
-
-Versi 1.1.2
-• Akor 11 dan 13 kini ditampilkan apa adanya, tidak lagi disederhanakan jadi 7/9 atau 7/13
-• Lagu lama yang memuat akor 11 atau 13 dianalisis ulang otomatis saat dibuka
-
-Versi 1.1.1
-• Memperbaiki lagu yang memutar sendiri saat analisis selesai atau lagu dibuka
-• Transpose yang dipilih saat pause baru diterapkan ketika play ditekan
-
-Versi 1.1.0
-• Bagan akor kini satu blok per akor, dengan durasi tiap akor
-• Transpose bisa naik maupun turun, dan nada audio ikut bergeser
-• Capo ikut mengubah nama akor, seperti bagan akor kertas
-• Deteksi birama dan tempo dihapus karena hanya menebak
+• Akor bisa diubah sendiri: nada dasar, jenis, dan bass
+• Akor bisa dipotong atau digabung
 ```
 
 ## Isian lain di Play Console

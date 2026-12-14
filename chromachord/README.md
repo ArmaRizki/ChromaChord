@@ -1,8 +1,9 @@
 # ChromaChord
 
 Chord chart dari audio, sepenuhnya di perangkat. Pilih lagu lewat pemilih file
-sistem, tunggu analisis, lalu lihat bagan akor per akor beserta durasinya, daftar
-akor, diagram gitar, transpose dan capo.
+sistem, tunggu analisis, lalu ikuti akornya di layar pemutar: kartu akor besar
+dengan diagram gitar, daftar akor berisi waktu mulai dan durasinya, transpose
+dan capo, loop per bagian, serta pengatur kecepatan putar.
 
 Yang tidak ada, dan memang disengaja: koneksi instrumen, ekspor PDF, rekaman,
 lagu demo, atau penjelajah MediaStore. Mesin akornya ada di
@@ -197,9 +198,9 @@ membuang blok `version-control-info.textproto` yang mencatat commit asalnya.
 
 | Berkas | Isi |
 | --- | --- |
-| `dist/ChromaChord-1.1.3-release.apk` | 26,3 MB, arm64-v8a saja, bertanda tangan |
-| `dist/ChromaChord-1.1.3-release.aab` | 27,0 MB, untuk Play Store |
-| `dist/mapping-1.1.3/mapping.txt` | 24,0 MB, peta deobfuscation untuk crash report R8 |
+| `dist/ChromaChord-1.1.4-release.apk` | 26,3 MB, arm64-v8a saja, bertanda tangan |
+| `dist/ChromaChord-1.1.4-release.aab` | 27,1 MB, untuk Play Store |
+| `dist/mapping-1.1.4/mapping.txt` | 24,3 MB, peta deobfuscation untuk crash report R8 |
 
 `mapping.txt` harus diunggah bersama setiap AAB; tanpanya stack trace rilis
 hanya berisi nama kelas hasil obfuscation. Peta disimpan per versi di
@@ -284,16 +285,18 @@ langsung memulai pemutaran, dan itulah bug 1.1.0: pitch dikirim pada transpose 0
 begitu `prepare()` selesai, sehingga membuka lagu atau menyelesaikan analisis
 memutar audio sendiri.
 
-Aturannya sekarang ada di `audio/PlaybackPitch`, dan tesnya di
-`PlaybackPitchTest`:
+Aturannya sekarang ada di `audio/PlaybackParams`, dan tesnya di
+`PlaybackParamsTest`:
 
-- pitch hanya dikirim saat pemutar sedang berbunyi, atau tepat sebelum
-  `start()` dipanggil;
-- transpose yang dipilih saat pause disimpan dulu, lalu diterapkan di
-  `togglePlayback` sebelum suara pertama;
+- pitch dan kecepatan hanya dikirim saat pemutar sedang berbunyi, atau tepat
+  sebelum `start()` dipanggil;
+- transpose atau kecepatan yang dipilih saat pause disimpan dulu, lalu
+  diterapkan di `togglePlayback` sebelum suara pertama;
+- keduanya dikirim satu per satu — pitch lalu kecepatan — supaya penolakan
+  perangkat bisa dilekatkan ke parameter yang benar;
 - pemutar baru disiapkan setelah laporan akor ada, bukan selama analisis;
-- kalau pitch ditolak perangkat, nama akor tetap mengikuti transpose dan
-  `pitch_unsupported` muncul di bilah pemutar.
+- kalau salah satunya ditolak perangkat, nama akor tetap mengikuti transpose dan
+  pesannya muncul di bilah pemutar.
 
 ## Kemajuan pemutaran
 
@@ -303,9 +306,45 @@ timer 100 ms yang membuat sorotan akor tertinggal. Indeks segmen dihitung dengan
 
 Bar kemajuan dan bingkai berpendar membaca posisi di fase gambar
 (`ui/ChordProgress.kt`), sehingga yang digambar ulang 30 kali per detik hanya
-satu bar kecil, bukan seluruh bagan. Akor yang berbunyi memakai bingkai
-berpendar di kartu akor dan di bagan, bar tipis di bawah blok, dan bar tanpa
-pendar di baris daftar.
+satu bar kecil, bukan seluruh layar. Akor yang berbunyi memakai bingkai
+berpendar di kartu akor, bar tipis di bawah kartu, dan bar tanpa pendar di baris
+daftar.
+
+## Loop dan kecepatan
+
+Bilah pemutar terdiri dari dua baris: garis waktu selebar layar di atas, lalu
+tombol putar 56 dp dengan loop dan kecepatan di sebelahnya, waktu berjalan di
+kiri dan durasi lagu di kanan.
+
+Garis waktu digambar sendiri (`ui/Timeline.kt`), bukan `Slider`, karena harus
+menampilkan rentang loop sebagai pita di bawah posisi. Posisi masuk sebagai
+lambda dan dibaca di fase gambar: pemutaran menggerakkan satu jari, bukan
+mengomposisi ulang bilah pemutar 30 kali per detik. Ketuk atau geser untuk
+melompat; selama jari masih menempel, angka waktu mengikuti jari tanpa menyentuh
+pemutar, dan `seekTo` baru dikirim saat jari dilepas.
+
+Loop adalah rentang, bukan satu akor:
+
+- menekan loop memulai mode pilih dari akor yang sedang berbunyi;
+- ketuk akor lain: rentang membentang dari akor pertama ke akor kedua, urutan
+  ketukan tidak penting, dan seluruh akor di antaranya ikut berulang;
+- ketuk akor yang sama untuk mengulang satu akor saja;
+- menekan loop lagi mematikan rentang; menekannya sekali lagi memulai pilihan
+  baru dari akor yang sedang berbunyi;
+- `ui/LoopRange.kt` menyimpan rentang dalam detik (`LoopRangeSaver` untuk
+  rotasi layar), memutuskan kapan pemutaran harus kembali ke awal
+  (`nextLoopPosition`), dan di mana `play` harus mulai kalau posisinya di luar
+  rentang (`resumePosition`).
+
+Pembungkusan loop terjadi di dalam loop frame yang membaca posisi setiap ±33 ms:
+memakai timer terpisah membuat akor sesudah ujung rentang sempat terdengar satu
+frame. Setelah `seekTo`, pemutar masih melaporkan posisi lama selama beberapa
+frame, jadi pembungkusan berikutnya ditahan sampai laporan itu turun di bawah
+ujung rentang.
+
+Kecepatan berputar 0,5× → 0,75× → 1× → 1,25× → 1,5×, dan nada tidak ikut
+berubah. Nilainya disimpan bersama transpose di `PlaybackParams`, jadi aturan
+"jangan sentuh pemutar yang diam" berlaku untuk keduanya.
 
 ## Menyunting akor
 
@@ -358,12 +397,13 @@ karena bahasa Indonesia tidak mengubah bentuk kata benda setelah bilangan
 .\gradlew.bat :chromachord:testDebugUnitTest
 ```
 
-58 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
+74 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
 (`../chordcore/fixtures/song-300s.json`), suntingan laporan (ganti, potong,
 gabung, dan konversi pitch tampilan ke pitch analisis), penamaan 36 tipe akor,
-format waktu, batas durasi, dan aturan kapan pitch boleh dikirim ke pemutar
-(`PlaybackPitch`). Tes memakai `org.json` asli, karena `org.json` di Android
-adalah stub yang melempar di JVM.
+format waktu dan kecepatan, batas durasi, aritmetika rentang loop (rentang dari
+dua akor, pembungkusan, titik masuk), dan aturan kapan pitch serta kecepatan
+boleh dikirim ke pemutar (`PlaybackParams`). Tes memakai `org.json` asli, karena
+`org.json` di Android adalah stub yang melempar di JVM.
 
 ## Lisensi pihak ketiga
 
@@ -377,6 +417,8 @@ APK, bukan hanya di repo. Lihat juga
 
 - Deteksi kunci lagu dan struktur (intro/verse/chorus).
 - Layar pengaturan global; transpose, capo dan penyederhanaan masih per lagu.
+- Rentang loop dan kecepatan tidak disimpan bersama lagu; keduanya diatur per
+  sesi pemutaran.
 - Pengukuran di perangkat ARM fisik (emulator x86_64 sudah diukur; lihat
   bagian "Inference tuning" di [`../chordcore/README.md`](../chordcore/README.md)).
   Langkahnya ada di [`CHECKLIST-arm64.md`](CHECKLIST-arm64.md).
