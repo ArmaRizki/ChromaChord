@@ -822,10 +822,8 @@ mod tests {
             ("C:hdim7", ChordType::Min7Flat5, TypeSource::Exact),
             ("C:dim7", ChordType::Dim7, TypeSource::Exact),
             ("C:9", ChordType::SevenNine, TypeSource::Exact),
-            // No `11` in the app's vocabulary: the 11th is the tone dropped.
-            ("C:11", ChordType::SevenNine, TypeSource::Nearest),
-            // No `13` either, but the thirteenth is what a musician writes.
-            ("C:13", ChordType::SevenThirteen, TypeSource::Nearest),
+            ("C:11", ChordType::Eleven, TypeSource::Exact),
+            ("C:13", ChordType::Thirteen, TypeSource::Exact),
             ("C:sus4", ChordType::Sus4, TypeSource::Exact),
             ("C:sus2", ChordType::OneTwoFive, TypeSource::Exact),
             ("C:aug", ChordType::Aug, TypeSource::Exact),

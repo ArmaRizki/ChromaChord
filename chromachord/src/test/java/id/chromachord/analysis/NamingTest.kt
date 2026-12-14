@@ -16,7 +16,7 @@ class NamingTest {
     private val types = listOf(
         "Maj", "min", "7", "Maj7", "min7", "dim", "dim7", "aug", "sus4",
         "1+2+5", "1+5", "1+8", "min7b5", "Maj6", "min6", "Maj9", "min9",
-        "7/13", "7/9", "Maj7#11", "min11", "minAdd9", "MajAdd9", "minMaj7",
+        "7/13", "7/9", "11", "13", "Maj7#11", "min11", "minAdd9", "MajAdd9", "minMaj7",
         "minMaj9", "6/9", "7sus4", "7b5", "7#11", "7b9", "7b13", "7#9",
         "Maj7aug", "7aug",
     )
@@ -41,6 +41,8 @@ class NamingTest {
         "min9" to "m9",
         "7/13" to "7/13",
         "7/9" to "7/9",
+        "11" to "11",
+        "13" to "13",
         "Maj7#11" to "maj7#11",
         "min11" to "m11",
         "minAdd9" to "m(add9)",
@@ -69,9 +71,9 @@ class NamingTest {
     )
 
     @Test
-    fun `there are thirty four types plus the sentinel`() {
-        assertEquals(34, types.size)
-        assertEquals(34, types.toSet().size)
+    fun `there are thirty six types plus the sentinel`() {
+        assertEquals(36, types.size)
+        assertEquals(36, types.toSet().size)
     }
 
     @Test
@@ -91,6 +93,13 @@ class NamingTest {
     @Test
     fun `the no-chord sentinel has no suffix`() {
         assertEquals("", typeSuffix("N.C."))
+    }
+
+    @Test
+    fun `extended dictionary qualities keep their spelling`() {
+        assertEquals("C11", segment(0, "11").displayName)
+        assertEquals("C13", segment(0, "13").displayName)
+        assertEquals("A#13", segment(10, "13").displayName)
     }
 
     @Test

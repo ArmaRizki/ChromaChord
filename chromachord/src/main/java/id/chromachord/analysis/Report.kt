@@ -186,6 +186,8 @@ fun typeSuffix(type: String): String = when (type) {
     "min9" -> "m9"
     "7/13" -> "7/13"
     "7/9" -> "7/9"
+    "11" -> "11"
+    "13" -> "13"
     "Maj7#11" -> "maj7#11"
     "min11" -> "m11"
     "minAdd9" -> "m(add9)"

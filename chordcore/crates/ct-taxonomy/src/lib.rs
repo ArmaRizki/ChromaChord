@@ -1,24 +1,28 @@
 //! Map the LV-Chordia dictionary onto the chord types the app displays.
 //!
 //! The model speaks a 25-quality vocabulary (`C:maj7`, `A:min/b3`, `F:sus4(b7)`)
-//! while the app's chord chart uses the 34 types the original app showed.
+//! while the app's chord chart uses the types the original app showed, extended
+//! with `11` and `13` so that every dictionary quality has an exact type.
 //! The two vocabularies overlap but are not equal:
 //!
-//! * `sus2` exists in the dictionary but not in the app, which calls it `1+2+5`.
+//! * `sus2` exists in the dictionary but not in the original app, which calls
+//!   it `1+2+5`.
 //! * The app has `Maj6`, `6/9`, `min6`, `7b5`, `7b9`, `7#9`, `1+5`, … that the
 //!   dictionary never emits.
-//! * `11` and `13` are dictionary-only: the app stops at `7/9` and `7/13`.
+//! * `11` and `13` are now first-class types here (labels `"11"` and `"13"`),
+//!   so a dictionary `7(9,11)` / `7(9,11,13)` is displayed as written instead of
+//!   being flattened to `7/9` or `7/13`. The older `7/9` and `7/13` labels stay
+//!   for compatibility with stored reports.
 //!
 //! So the mapping is computed from the pitches, not from the names. Each type
 //! is a set of pitch classes relative to its root; a dictionary entry becomes
 //! the type whose set is closest by symmetric difference. Identical sets are
 //! reported as [`TypeSource::Exact`], a near miss as [`TypeSource::Nearest`].
 //!
-//! Two types can be equally close. `11` = `0 4 7 10 2 5` is one tone away from
-//! both `7/9` and `7#11`… except that it is only *one* away from `7/9`
-//! (dropping the 11th), which is the standard simplification. `13` is two tones
-//! away from `7/13`, `7/9` and `6/9`; a musician writes `7/13`, so [`ALL`] is
-//! ordered by preference and the first minimum wins.
+//! Every shape the dictionary can produce now has an exact type, so
+//! [`TypeSource::Nearest`] should only appear for pitch sets outside the
+//! dictionary. [`ALL`] is still ordered by preference: it decides ties for
+//! those unknown sets, and the order is stable so the output is deterministic.
 
 use serde::Serialize;
 
@@ -47,6 +51,8 @@ pub enum ChordType {
     Min9,
     SevenThirteen,
     SevenNine,
+    Eleven,
+    Thirteen,
     Maj7Sharp11,
     Min11,
     MinAdd9,
@@ -66,13 +72,13 @@ pub enum ChordType {
 }
 
 impl ChordType {
-    /// The 34 musical types, ordered by tie-break preference.
+    /// The 36 musical types, ordered by tie-break preference.
     ///
-    /// The order is a judgement call, not data: it only decides cases where two
-    /// types are equally far from the source shape. `7/13` deliberately comes
-    /// before `7/9`, because a thirteenth chord should not be flattened to a
-    /// ninth when both cost two tones.
-    pub const ALL: [ChordType; 34] = [
+    /// The order is a judgement call, not data: with `11` and `13` present every
+    /// dictionary shape matches exactly, so it now only decides pitch sets the
+    /// model never emits. `7/13` still comes before `7/9` so an unknown
+    /// thirteenth chord is not flattened to a ninth when both cost two tones.
+    pub const ALL: [ChordType; 36] = [
         ChordType::Maj,
         ChordType::Min,
         ChordType::Seven,
@@ -92,6 +98,8 @@ impl ChordType {
         ChordType::Min9,
         ChordType::SevenThirteen,
         ChordType::SevenNine,
+        ChordType::Eleven,
+        ChordType::Thirteen,
         ChordType::Maj7Sharp11,
         ChordType::Min11,
         ChordType::MinAdd9,
@@ -131,6 +139,8 @@ impl ChordType {
             ChordType::Min9 => "min9",
             ChordType::SevenThirteen => "7/13",
             ChordType::SevenNine => "7/9",
+            ChordType::Eleven => "11",
+            ChordType::Thirteen => "13",
             ChordType::Maj7Sharp11 => "Maj7#11",
             ChordType::Min11 => "min11",
             ChordType::MinAdd9 => "minAdd9",
@@ -172,6 +182,8 @@ impl ChordType {
             ChordType::Min9 => &[0, 3, 7, 10, 2],
             ChordType::SevenThirteen => &[0, 4, 7, 10, 9],
             ChordType::SevenNine => &[0, 4, 7, 10, 2],
+            ChordType::Eleven => &[0, 2, 4, 5, 7, 10],
+            ChordType::Thirteen => &[0, 2, 4, 5, 7, 9, 10],
             ChordType::Maj7Sharp11 => &[0, 4, 7, 11, 6],
             ChordType::Min11 => &[0, 3, 7, 10, 2, 5],
             ChordType::MinAdd9 => &[0, 3, 7, 2],
@@ -352,8 +364,8 @@ mod tests {
     }
 
     #[test]
-    fn there_are_thirty_four_musical_types_plus_the_sentinel() {
-        assert_eq!(ChordType::ALL.len(), 34);
+    fn there_are_thirty_six_musical_types_plus_the_sentinel() {
+        assert_eq!(ChordType::ALL.len(), 36);
         assert!(!ChordType::ALL.contains(&ChordType::NoChord));
     }
 
@@ -363,14 +375,14 @@ mod tests {
             "N.C.", "Maj", "Maj6", "Maj7", "Maj7#11", "MajAdd9", "Maj9", "6/9", "aug", "min",
             "min6", "min7", "min7b5", "minAdd9", "min9", "min11", "minMaj7", "minMaj9", "dim",
             "dim7", "7", "7sus4", "7b5", "7/9", "7#11", "7/13", "7b9", "7b13", "7#9", "Maj7aug",
-            "7aug", "1+8", "1+5", "sus4", "1+2+5",
+            "7aug", "1+8", "1+5", "sus4", "1+2+5", "11", "13",
         ];
 
         let mut ours: Vec<&str> = ChordType::ALL.iter().map(|t| t.label()).collect();
         ours.push(ChordType::NoChord.label());
         let ours: BTreeSet<&str> = ours.into_iter().collect();
 
-        assert_eq!(ours.len(), 35, "duplicate label");
+        assert_eq!(ours.len(), 37, "duplicate label");
         for label in schema {
             assert!(ours.contains(label), "missing type {label}");
         }
@@ -408,8 +420,8 @@ mod tests {
             ((0, 1, 1, 0, 0), ChordType::Maj9),
             ((1, 2, 1, 0, 0), ChordType::Min9),
             ((0, 2, 1, 0, 0), ChordType::SevenNine),
-            ((0, 2, 1, 1, 0), ChordType::SevenNine),
-            ((0, 2, 1, 1, 1), ChordType::SevenThirteen),
+            ((0, 2, 1, 1, 0), ChordType::Eleven),
+            ((0, 2, 1, 1, 1), ChordType::Thirteen),
             ((2, 2, 0, 0, 0), ChordType::SevenSus4),
         ];
 
@@ -424,7 +436,7 @@ mod tests {
 
     #[test]
     fn exact_matches_are_marked_exact() {
-        // The 15 shapes whose pitch set is identical to a type's.
+        // All 17 shapes the dictionary can produce have an exact type.
         let exact = [
             (0u8, 0i8, 0i8, 0i8, 0i8),
             (1, 0, 0, 0, 0),
@@ -440,8 +452,11 @@ mod tests {
             (0, 1, 1, 0, 0),
             (1, 2, 1, 0, 0),
             (0, 2, 1, 0, 0),
+            (0, 2, 1, 1, 0),
+            (0, 2, 1, 1, 1),
             (2, 2, 0, 0, 0),
         ];
+        assert_eq!(exact.len(), 17);
         for (q, s, n, e, t) in exact {
             let (ty, source) = map(q, s, n, e, t);
             assert_eq!(source, TypeSource::Exact, "{:?} is not exact", ty);
@@ -449,34 +464,47 @@ mod tests {
     }
 
     #[test]
-    fn the_extended_shapes_are_near_misses() {
-        // `11` and `13` have no equivalent in the app's vocabulary.
-        assert_eq!(map(0, 2, 1, 1, 0), (ChordType::SevenNine, TypeSource::Nearest));
-        assert_eq!(
-            map(0, 2, 1, 1, 1),
-            (ChordType::SevenThirteen, TypeSource::Nearest)
-        );
+    fn the_extended_shapes_now_keep_their_own_labels() {
+        // `11` and `13` are displayed as written, not flattened.
+        assert_eq!(map(0, 2, 1, 1, 0), (ChordType::Eleven, TypeSource::Exact));
+        assert_eq!(map(0, 2, 1, 1, 1), (ChordType::Thirteen, TypeSource::Exact));
     }
 
     #[test]
-    fn a_thirteenth_is_not_flattened_to_a_ninth() {
-        // Both cost two tones; the preference order has to pick 7/13.
-        let source = shape(0, 2, 1, 1, 1).intervals();
-        let to_thirteen = symmetric_difference(&source, ChordType::SevenThirteen.intervals());
-        let to_ninth = symmetric_difference(&source, ChordType::SevenNine.intervals());
-        assert_eq!(to_thirteen, to_ninth);
-        assert_eq!(classify_intervals(&source).0, ChordType::SevenThirteen);
+    fn an_unseen_thirteenth_keeps_its_own_shape() {
+        // A pitch set the dictionary never emits: 7(13) without the fifth. It
+        // matches `7/13` (three shared tones, one missing) and is closer to it
+        // than to any other type.
+        let (ty, source) = classify_intervals(&[0, 4, 10, 9]);
+        assert_eq!(ty, ChordType::SevenThirteen);
+        assert_eq!(source, TypeSource::Nearest);
     }
 
     #[test]
-    fn an_eleventh_drops_the_eleventh_rather_than_bending_it() {
+    fn an_unseen_eleventh_drops_it_rather_than_bending_it() {
         // `7#11` also shares the seventh and the ninth, but it adds a #11 and
         // still drops the natural 11, so `7/9` is strictly closer.
-        let source = shape(0, 2, 1, 1, 0).intervals();
+        let source = [0u8, 1, 2, 4, 5, 7, 10];
         assert!(
             symmetric_difference(&source, ChordType::SevenNine.intervals())
                 < symmetric_difference(&source, ChordType::SevenSharp11.intervals())
         );
+    }
+
+    #[test]
+    fn eleven_and_thirteen_do_not_collide_with_other_types() {
+        for (ty, intervals) in [
+            (ChordType::Eleven, &[0u8, 2, 4, 5, 7, 10][..]),
+            (ChordType::Thirteen, &[0u8, 2, 4, 5, 7, 9, 10][..]),
+        ] {
+            assert_eq!(ty.intervals(), intervals);
+            let clashes: Vec<&str> = ChordType::ALL
+                .iter()
+                .filter(|other| **other != ty && other.intervals() == ty.intervals())
+                .map(|other| other.label())
+                .collect();
+            assert!(clashes.is_empty(), "{} duplicates {clashes:?}", ty.label());
+        }
     }
 
     #[test]

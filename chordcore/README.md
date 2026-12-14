@@ -34,7 +34,7 @@ chord change times; that guess could only ever be wrong, and it was removed in
 | `ct-cqt` | FFT, windows, plan tables, 2:1 decimator, rational resampler, tuning estimator, hybrid CQT |
 | `ct-decode` | `chords.json` dictionary and the restricted Viterbi decoder |
 | `ct-model` | ONNX Runtime session around `lv_chordia.onnx`, with contract checks |
-| `ct-taxonomy` | Maps the model's 25-quality labels onto the app's 34 chord types |
+| `ct-taxonomy` | Maps the model's 25-quality labels onto the app's 36 chord types |
 | `ct-guitar` | Guitar voicing search: playable fingerings for any chord, at any capo |
 | `ct-arrange` | Transpose, capo, simplify and slash-bass switches on a finished report |
 | `ct-engine` | The whole pipeline behind `Engine::analyze_pcm`, plus the JSON report |
@@ -275,7 +275,7 @@ duration honest about the analysis resolution.
 
 ## Chord types (M2)
 
-The model emits 25 qualities per root; the app shows 34 types. They do not line
+The model emits 25 qualities per root; the app shows 36 types. They do not line
 up one-to-one, so `ct-taxonomy` maps by pitch content rather than by name: each
 dictionary entry becomes the app type whose pitch-class set is closest by
 symmetric difference.
@@ -284,14 +284,17 @@ symmetric difference.
 | --- | --- | --- |
 | `C:maj`, `C:min`, `C:7`, `C:maj7`, `C:min7`, `C:dim`, `C:dim7`, `C:aug` | same | exact |
 | `C:hdim7` | `min7b5` | exact (same pitches, different name) |
-| `C:sus2` | `1+2+5` | exact (the app has no `sus2`) |
+| `C:sus2` | `1+2+5` | exact (the app calls it that) |
 | `C:9` | `7/9` | exact (the app has no bare `9`) |
-| `C:11` | `7/9` | nearest — drops the 11th, one tone away |
-| `C:13` | `7/13` | nearest — two tones, but keeps the 13th |
+| `C:11` | `11` | exact — every pitch is kept |
+| `C:13` | `13` | exact — every pitch is kept |
 
-Two types can be equally close; `ChordType::ALL` is ordered by preference and
-the first minimum wins. That is the whole rule: `13` is two tones from `7/13`,
-`7/9` and `6/9`, and a musician writes `7/13`.
+`11` and `13` were added for 1.1.2: before them the app stopped at `7/9` and
+`7/13` and flattened these two shapes (`nearest`). All 17 dictionary shapes now
+match exactly, so `nearest` only shows up for pitch sets the model never emits.
+
+For those unknown sets two types can be equally close; `ChordType::ALL` is
+ordered by preference and the first minimum wins.
 
 `typeSource` in the JSON says which case applied (`exact`, `nearest`,
 `no-chord`), so a chord chart can be audited against the raw label.
@@ -335,8 +338,9 @@ adding the capo makes the shape sound C again. `pitches(capo)` therefore returns
 
 Checked against the shapes players know: C `x32010`, G `320003`, Am `x02210`,
 D `xx0232`, E `022100`, F barre `133211`, B7 `x21202`, and C/E `x32210`. Every
-one of the app's 34 types has at least one shape for every root, and every
-returned shape is verified to sound exactly the chord.
+one of the app's voiceable types has at least one shape for every root (the
+seven-note `13` cannot fit six strings), and every returned shape is verified to
+sound exactly the chord.
 
 `report()` emits one diagram per *distinct* chord, in order of first appearance,
 with three shapes each. A four-chord song carries four diagrams, not 150.

@@ -650,17 +650,22 @@ mod tests {
     }
 
     #[test]
-    fn every_app_chord_type_has_a_shape() {
+    fn every_app_chord_type_fits_the_six_strings() {
         use ct_taxonomy::ChordType;
 
         let mut missing = Vec::new();
         for chord_type in ChordType::ALL {
+            // A six-string guitar cannot sound seven different pitch classes
+            // with every tone present, so `13` has no complete shape. That is
+            // a property of the instrument, not a search bug.
+            let expect_shape = chord_type.intervals().len() <= STRINGS;
             for root in 0u8..12 {
-                if voicings(&Query::new(root, chord_type.intervals())).is_empty() {
+                let found = !voicings(&Query::new(root, chord_type.intervals())).is_empty();
+                if found != expect_shape {
                     missing.push(format!("{} root {root}", chord_type.label()));
                 }
             }
         }
-        assert!(missing.is_empty(), "no shape for: {}", missing.join(", "));
+        assert!(missing.is_empty(), "wrong shape availability for: {}", missing.join(", "));
     }
 }

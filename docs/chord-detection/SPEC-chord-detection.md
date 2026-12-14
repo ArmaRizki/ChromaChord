@@ -52,13 +52,32 @@ default yang boleh diubah. **[I]** harus diperlakukan sebagai hipotesis dan diuj
 - **Root**: 12 pitch class `0..11`, dengan `0 = C`. Nama enharmonik ditentukan
   belakangan oleh lapisan penamaan (C# vs Db), bukan oleh detektor. **[V]**
 - **N.C.**: sentinel `127` berarti "tidak ada chord". Detektor wajib mendukungnya. **[V]**
-- **Tipe chord**: 39 nilai dideklarasikan di UI, tetapi hanya **35 yang valid** di
-  mesin asli (indeks `0..34`); indeks `35..38` dideklarasikan tapi tabel native-nya
-  nol. Dari 35 itu, **34 tipe musikal** + satu penanda `CC` (indeks 34) yang bukan
-  chord musikal. Jadi kamus implementasi = **34 tipe**. **[V]**
+- **Tipe chord**: aplikasi acuan mendeklarasikan 39 nilai di UI, tetapi hanya
+  **35 yang valid** di mesinnya (indeks `0..34`); indeks `35..38` dideklarasikan
+  tapi tabel native-nya nol. Dari 35 itu, **34 tipe musikal** + satu penanda `CC`
+  (indeks 34) yang bukan chord musikal. ChromaChord memakai **36 tipe**: 34 itu
+  ditambah `11` dan `13` (Bagian 2.1a). **[V]**
 - **On-bass**: pitch class `0..11` sebagai slash bass, atau `None`. **[V]**
 
 Tabel lengkap 39 tipe ada di **Lampiran A**.
+
+#### 2.1a Ekstensi ChromaChord: `11` dan `13`
+
+Aplikasi acuan berhenti di `7/9` dan `7/13`, padahal kamus model LV-Chordia
+punya kualitas `11` (pitch `0 2 4 5 7 10`) dan `13` (`0 2 4 5 7 9 10`). Dulu
+keduanya dipaksa menjadi `7/9` / `7/13` (`typeSource: "nearest"`), sehingga
+tujuh nada terdengar tapi hanya empat yang tertulis.
+
+ChromaChord menambahkan dua tipe musikal, jadi **36 tipe** di `ChordType::ALL`:
+
+| Tipe | Interval dari root | `typeSource` untuk kamus |
+|---|---|---|
+| `11` | `0 2 4 5 7 10` | `exact` |
+| `13` | `0 2 4 5 7 9 10` | `exact` |
+
+Nama tampilan: `C11`, `C13`. `7/9` dan `7/13` tetap ada supaya laporan lama
+tetap terbaca. Hasilnya: **17 dari 17 bentuk kamus** kini memetakan secara
+`exact`; `nearest` hanya muncul untuk himpunan nada di luar kamus. **[V]**
 
 ### 2.2 Struktur keluaran (kontrak utama)
 
@@ -298,7 +317,7 @@ confidence tertinggi.
 Inti sistem. Semua dalam log-domain.
 
 **State:** satu state per entri kamus (`V = 3518`), atau kamus yang dipangkas ke
-34 tipe × 12 root = 408 bila memakai jalur [R] tanpa model besar.
+36 tipe × 12 root = 432 bila memakai jalur [R] tanpa model besar.
 
 **Transisi:**
 
@@ -395,7 +414,7 @@ Tidak butuh dataset berlabel maupun bobot pihak ketiga.
 1. S0–S4 seperti di atas, tetapi fitur = HPCP 12 (+ bass chroma).
 2. **Emission** = pencocokan template: untuk tiap `(root, type)` hitung korelasi
    antara chroma frame dan vektor template triad/seventh.
-   34 tipe × 12 root = 408 kandidat.
+   36 tipe × 12 root = 432 kandidat.
 3. **HMM** dengan bobot fase persis seperti Bagian S7.
 4. S8–S10.
 
@@ -405,7 +424,7 @@ tensi. Ini titik awal yang bisa diuji dalam hitungan hari, bukan bulan.
 ### 6B. Dengan model terlatih
 
 1. Siapkan dataset chord berlabel (mis. Isophonics, RWC, Billboard, ChoCo).
-2. Latih model `[52 -> V]` (BiLSTM/TCN), `V` = 408 atau 3518.
+2. Latih model `[52 -> V]` (BiLSTM/TCN), `V` = 432 atau 3518.
 3. Ekspor ONNX, integrasikan lewat ONNX Runtime Android.
 4. Latih model key `[52 -> 25]` dan segmen `[26 -> 2]` bila perlu.
 5. Sisa pipeline sama.
@@ -522,7 +541,7 @@ Semua tes harus jalan dengan `./gradlew test` tanpa perangkat.
 |---|---|---|
 | 1 | S0–S2 + HPCP | chroma benar untuk triad sintetis |
 | 2 | S3 ritme | BPM ±2 %, meter benar pada fixture |
-| 3 | S4 + emission 6A | matriks skor 408 kandidat per frame |
+| 3 | S4 + emission 6A | matriks skor 432 kandidat per frame |
 | 4 | S7 HMM | Viterbi sintetis lulus; output segmen |
 | 5 | S8–S10 + JSON | skema valid, cache jalan |
 | 6 | Model 6B | metrik pada fixture 2 meningkat |
@@ -582,6 +601,9 @@ sebagai `base` dengan accidental (`1 = sharp`, `2 = flat`) pada derajat `num`.
 
 Catatan: `CC` (34) adalah penanda Crowd Chord di aplikasi asli, bukan chord
 musikal. Jangan dipakai. **[V]**
+
+`11` dan `13` **tidak ada** di tabel aplikasi asli di atas; keduanya tambahan
+ChromaChord (lihat Bagian 2.1a) dan hanya muncul dari kamus model.
 
 ---
 
