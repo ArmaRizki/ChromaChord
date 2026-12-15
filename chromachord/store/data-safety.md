@@ -9,7 +9,7 @@ Periksa ulang kapan saja dengan:
 
 ```powershell
 $bt = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\aapt2.exe"
-& $bt dump permissions dist\ChromaChord-1.1.5-release.apk
+& $bt dump permissions dist\ChromaChord-1.1.6-release.apk
 ```
 
 ## Data safety

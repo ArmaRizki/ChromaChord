@@ -66,6 +66,10 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
+Versi 1.1.6
+• Hasil deteksi akor sama seperti versi sebelumnya
+• Rilis ini menyiapkan pengukuran akurasi untuk pembaruan berikutnya
+
 Versi 1.1.5
 • Kecepatan dipilih dari menu, bukan diklik berputar
 • Kecepatan khusus 0,25×–2× lewat penggeser

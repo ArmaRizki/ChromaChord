@@ -12,7 +12,7 @@ analisis yang sudah tersimpan di cache tidak menjalankan model lagi.
 
 - Ponsel Android 11 ke atas dengan `arm64-v8a` (hampir semua ponsel sejak 2017).
 - USB debugging aktif, dan `adb` bisa melihat perangkat (`adb devices`).
-- `dist/ChromaChord-1.1.5-release.apk` — build arm64-only, bukan `-PallAbis`.
+- `dist/ChromaChord-1.1.6-release.apk` — build arm64-only, bukan `-PallAbis`.
 - Berkas uji dari `chordcore/fixtures/` (dibuat ulang dengan
   `cargo run -p ct-cli --example synth` kalau belum ada).
 
