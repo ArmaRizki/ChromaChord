@@ -153,19 +153,41 @@ class PlaybackParamsTest {
     }
 
     @Test
-    fun `the speed cycle runs from half to one and a half and wraps`() {
-        assertEquals(0.5f, PlaybackParams.SPEEDS.first(), 1e-6f)
-        assertEquals(1.5f, PlaybackParams.SPEEDS.last(), 1e-6f)
+    fun `the menu runs from half to one and a half and keeps normal speed`() {
+        assertEquals(listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f), PlaybackParams.SPEEDS)
         assertTrue(PlaybackParams.SPEEDS.contains(1f))
-        assertEquals(0.75f, PlaybackParams.nextSpeed(0.5f), 1e-6f)
-        assertEquals(1f, PlaybackParams.nextSpeed(0.75f), 1e-6f)
-        assertEquals(1.25f, PlaybackParams.nextSpeed(1f), 1e-6f)
-        assertEquals(1.5f, PlaybackParams.nextSpeed(1.25f), 1e-6f)
-        assertEquals(0.5f, PlaybackParams.nextSpeed(1.5f), 1e-6f)
+        // Every preset must be reachable by the custom slider as well, or the
+        // two controls would disagree about the same number.
+        PlaybackParams.SPEEDS.forEach { preset ->
+            assertEquals(preset, PlaybackParams.customSpeed(preset), 1e-6f)
+        }
     }
 
     @Test
-    fun `an unknown speed falls back to normal`() {
-        assertEquals(1f, PlaybackParams.nextSpeed(0.9f), 1e-6f)
+    fun `a custom speed is clamped to the range the player accepts`() {
+        assertEquals(0.25f, PlaybackParams.customSpeed(0f), 1e-6f)
+        assertEquals(0.25f, PlaybackParams.customSpeed(-2f), 1e-6f)
+        assertEquals(2f, PlaybackParams.customSpeed(9f), 1e-6f)
+        assertEquals(1f, PlaybackParams.customSpeed(Float.NaN), 1e-6f)
+    }
+
+    @Test
+    fun `a custom speed lands on the fifth-of-a-tenth grid`() {
+        assertEquals(0.85f, PlaybackParams.customSpeed(0.83f), 1e-6f)
+        assertEquals(0.8f, PlaybackParams.customSpeed(0.81f), 1e-6f)
+        assertEquals(1.35f, PlaybackParams.customSpeed(1.34f), 1e-6f)
+        // Normal speed has to come back exactly, not as 1.0000001: the player
+        // would otherwise be handed the same value twice.
+        assertEquals(1f, PlaybackParams.customSpeed(1f), 0f)
+    }
+
+    @Test
+    fun `the slider has one stop per grid value between its ends`() {
+        // 0,25 .. 2,00 in fifths of a tenth is 36 values, so 34 stops between
+        // the two ends.
+        assertEquals(34, PlaybackParams.SPEED_STEPS)
+        assertEquals(0.05f, PlaybackParams.SPEED_STEP, 1e-9f)
+        assertEquals(0.25f, PlaybackParams.MIN_SPEED, 1e-9f)
+        assertEquals(2f, PlaybackParams.MAX_SPEED, 1e-9f)
     }
 }

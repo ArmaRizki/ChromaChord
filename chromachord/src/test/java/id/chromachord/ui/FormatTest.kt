@@ -86,6 +86,14 @@ class FormatTest {
     }
 
     @Test
+    fun `a custom speed keeps two decimals at most`() {
+        assertEquals("0,25", formatSpeed(0.25f))
+        assertEquals("0,85", formatSpeed(0.85f))
+        assertEquals("1,35", formatSpeed(1.35f))
+        assertEquals("2", formatSpeed(2f))
+    }
+
+    @Test
     fun `a speed uses the house comma whatever the phone's language`() {
         Locale.setDefault(Locale.GERMANY)
         assertEquals("0,75", formatSpeed(0.75f))

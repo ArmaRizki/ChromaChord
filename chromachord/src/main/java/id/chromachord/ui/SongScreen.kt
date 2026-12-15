@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -34,6 +36,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -684,7 +689,7 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                     onToggle = togglePlayback,
                     onSeek = { seekTo(it.toDouble()) },
                     onLoop = toggleLoop,
-                    onSpeed = { speed = PlaybackParams.nextSpeed(speed) },
+                    onSpeed = { speed = PlaybackParams.customSpeed(it) },
                 )
             }
         },
@@ -1123,9 +1128,10 @@ private fun PlayerBar(
     onToggle: () -> Unit,
     onSeek: (Float) -> Unit,
     onLoop: () -> Unit,
-    onSpeed: () -> Unit,
+    onSpeed: (Float) -> Unit,
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
+    var customSpeedOpen by remember { mutableStateOf(false) }
     // The finger's position while it is down, the player's otherwise. The clock
     // text is derived from this so it is still printed once a second, not once
     // a frame.
@@ -1148,18 +1154,32 @@ private fun PlayerBar(
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
+            // Three slots of equal weight, so the play button sits on the middle
+            // of the bar no matter how wide the clock or the speed label grow.
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    clock,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(46.dp),
-                )
+                Row(
+                    Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        clock,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.width(46.dp),
+                    )
+                    LoopButton(
+                        active = loop != null,
+                        picking = pickingLoop,
+                        enabled = prepared,
+                        onClick = onLoop,
+                    )
+                }
                 FilledIconButton(
                     onClick = onToggle,
                     enabled = prepared,
@@ -1175,21 +1195,25 @@ private fun PlayerBar(
                         )
                     }
                 }
-                Spacer(Modifier.width(8.dp))
-                LoopButton(
-                    active = loop != null,
-                    picking = pickingLoop,
-                    enabled = prepared,
-                    onClick = onLoop,
-                )
-                Spacer(Modifier.width(4.dp))
-                SpeedButton(speed = speed, enabled = prepared, onClick = onSpeed)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    formatTime(duration.toDouble()),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SpeedButton(
+                        speed = speed,
+                        enabled = prepared,
+                        onPick = onSpeed,
+                        onCustom = { customSpeedOpen = true },
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        formatTime(duration.toDouble()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
             }
             if (errorText != null) {
                 PlayerNote(errorText, MaterialTheme.colorScheme.error)
@@ -1201,6 +1225,17 @@ private fun PlayerBar(
                 PlayerNote(stringResource(R.string.speed_unsupported))
             }
         }
+    }
+
+    if (customSpeedOpen) {
+        CustomSpeedDialog(
+            initial = speed,
+            onDismiss = { customSpeedOpen = false },
+            onApply = { picked ->
+                customSpeedOpen = false
+                onSpeed(picked)
+            },
+        )
     }
 }
 
@@ -1257,30 +1292,154 @@ private fun LoopButton(
     }
 }
 
-/** The speed cycle as a plain number: `1×`, `0,75×`, `1,5×`. */
+/**
+ * The speed as a menu: the presets this file lists, plus a custom one.
+ *
+ * A dropdown rather than the cycling button 1.1.4 shipped: a cycle has to be
+ * tapped through to reach a value, and it never shows what else is on offer.
+ * The glyph is a chevron, so the control says "there is more here" before it is
+ * touched.
+ */
 @Composable
-private fun SpeedButton(speed: Float, enabled: Boolean, onClick: () -> Unit) {
+private fun SpeedButton(
+    speed: Float,
+    enabled: Boolean,
+    onPick: (Float) -> Unit,
+    onCustom: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
     val label = stringResource(R.string.cd_speed)
-    Box(
-        Modifier
-            .height(52.dp)
-            .widthIn(min = 60.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(R.string.speed_multiplier, formatSpeed(speed)),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = if (speed == 1f) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.primary
-            },
-        )
+    val normal = speed == 1f
+    Box {
+        Row(
+            Modifier
+                .height(52.dp)
+                .widthIn(min = 64.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(enabled = enabled, onClickLabel = label) { open = true }
+                .semantics { contentDescription = label }
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.speed_multiplier, formatSpeed(speed)),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (normal) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+            )
+            Icon(
+                Icons.Filled.ArrowDropDown,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(expanded = open && enabled, onDismissRequest = { open = false }) {
+            PlaybackParams.SPEEDS.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(R.string.speed_multiplier, formatSpeed(option)))
+                    },
+                    onClick = {
+                        open = false
+                        onPick(option)
+                    },
+                    trailingIcon = if (option == speed) {
+                        { Icon(Icons.Filled.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.speed_custom)) },
+                onClick = {
+                    open = false
+                    onCustom()
+                },
+            )
+        }
     }
+}
+
+/**
+ * The custom speed, a slider over the whole range the player accepts.
+ *
+ * The number is printed above the slider because a slider alone gives no
+ * reading: the label follows the finger as it moves, so the value is known
+ * before it is applied.
+ */
+@Composable
+private fun CustomSpeedDialog(
+    initial: Float,
+    onDismiss: () -> Unit,
+    onApply: (Float) -> Unit,
+) {
+    var draft by remember { mutableFloatStateOf(PlaybackParams.customSpeed(initial)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.speed_custom_title)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(R.string.speed_multiplier, formatSpeed(draft)),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.speed_custom_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                Slider(
+                    value = draft,
+                    onValueChange = { draft = PlaybackParams.customSpeed(it) },
+                    valueRange = PlaybackParams.MIN_SPEED..PlaybackParams.MAX_SPEED,
+                    steps = PlaybackParams.SPEED_STEPS,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.speed_multiplier,
+                            formatSpeed(PlaybackParams.MIN_SPEED),
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        stringResource(
+                            R.string.speed_multiplier,
+                            formatSpeed(PlaybackParams.MAX_SPEED),
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onApply(draft) }) {
+                Text(stringResource(R.string.action_apply))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 /**
@@ -1322,7 +1481,7 @@ private fun LoopGlyph(color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PauseGlyph(size: Dp = 24.dp) {
+private fun PauseGlyph(size: Dp = 30.dp) {
     val color = LocalContentColor.current
     val label = stringResource(R.string.cd_pause)
     Canvas(
@@ -1330,19 +1489,26 @@ private fun PauseGlyph(size: Dp = 24.dp) {
             .size(size)
             .semantics { contentDescription = label },
     ) {
-        val width = this.size.width * 0.3f
-        val gap = this.size.width * 0.18f
+        // Material's pause path on a 24 dp viewport: two 4 dp bars, a 4 dp gap,
+        // 14 dp tall. Both are scaled and centred here, because the bars used to
+        // be drawn from x = 0 and read as if the whole glyph had slipped left.
+        val barWidth = this.size.width * 4f / 24f
+        val gap = this.size.width * 4f / 24f
+        val barHeight = this.size.height * 14f / 24f
+        val left = (this.size.width - (barWidth * 2f + gap)) / 2f
+        val top = (this.size.height - barHeight) / 2f
+        val corner = CornerRadius(barWidth / 4f, barWidth / 4f)
         drawRoundRect(
             color = color,
-            topLeft = Offset(0f, 0f),
-            size = Size(width, this.size.height),
-            cornerRadius = CornerRadius(1.5f, 1.5f),
+            topLeft = Offset(left, top),
+            size = Size(barWidth, barHeight),
+            cornerRadius = corner,
         )
         drawRoundRect(
             color = color,
-            topLeft = Offset(width + gap, 0f),
-            size = Size(width, this.size.height),
-            cornerRadius = CornerRadius(1.5f, 1.5f),
+            topLeft = Offset(left + barWidth + gap, top),
+            size = Size(barWidth, barHeight),
+            cornerRadius = corner,
         )
     }
 }

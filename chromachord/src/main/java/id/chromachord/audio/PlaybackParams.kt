@@ -1,6 +1,7 @@
 package id.chromachord.audio
 
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * Remembers the pitch and speed the player holds, and decides when they may be
@@ -84,17 +85,44 @@ class PlaybackParams(
 
     companion object {
         /**
-         * The speeds the play button offers, in cycle order.
+         * The speeds the menu offers, in menu order.
          *
-         * Nothing below half speed: whole chords stop being recognisable, and
-         * `setPlaybackParams` refuses it on more codecs than it accepts.
+         * The list stops at half speed and at one and a half because those are
+         * the extremes the time-stretcher handles cleanly; anything else is
+         * reached through the custom slider, which shows the whole range.
          */
         val SPEEDS: List<Float> = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f)
 
-        /** The speed a tap moves from [current] to, wrapping back to the first. */
-        fun nextSpeed(current: Float): Float {
-            val index = SPEEDS.indexOf(current)
-            return if (index < 0) 1f else SPEEDS[(index + 1) % SPEEDS.size]
+        /** Slowest speed the custom slider offers. */
+        const val MIN_SPEED: Float = 0.25f
+
+        /** Fastest speed the custom slider offers. */
+        const val MAX_SPEED: Float = 2f
+
+        /** The finest step the custom slider snaps to, in speed units. */
+        const val SPEED_STEP: Float = 0.05f
+
+        /**
+         * How many stops sit between the slider's two ends, for `Slider`.
+         *
+         * A slider that snapped itself would be enough, but the value is also
+         * rounded here so a speed picked by finger is one the player can hold
+         * exactly — `1.0000001` would otherwise be pushed again and again.
+         */
+        val SPEED_STEPS: Int = ((MAX_SPEED - MIN_SPEED) / SPEED_STEP).roundToInt() - 1
+
+        /**
+         * A custom speed as the player will accept it: inside the range and on
+         * the [SPEED_STEP] grid (a twentieth, 0,05).
+         *
+         * Rounding goes through whole twentieths rather than multiplying by
+         * `0.05f`: `0.05f` is not exact, so a product would come back as
+         * `0.85000004` — equal neither to `0.85f` nor, at normal speed, to `1f`.
+         */
+        fun customSpeed(speed: Float): Float {
+            if (!speed.isFinite()) return 1f
+            val clamped = speed.coerceIn(MIN_SPEED, MAX_SPEED)
+            return (clamped * 20f).roundToInt() / 20f
         }
 
         /** Equal-tempered ratio for [semitones]: `2^(n/12)`. */

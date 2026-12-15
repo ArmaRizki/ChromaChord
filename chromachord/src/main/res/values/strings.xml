@@ -76,6 +76,7 @@
     <string name="edit_merge">Gabung ke akor sebelumnya</string>
     <string name="action_save">Simpan</string>
     <string name="action_cancel">Batal</string>
+    <string name="action_apply">Pakai</string>
     <string name="reanalyze_edits_title">Analisis ulang?</string>
     <string name="reanalyze_edits_message">Suntingan akor akan hilang dan diganti hasil mesin.</string>
     <string name="action_continue">Lanjutkan</string>
@@ -90,6 +91,9 @@
 
     <!-- Loop and speed -->
     <string name="speed_multiplier" translatable="false">%1$s×</string>
+    <string name="speed_custom">Kecepatan khusus…</string>
+    <string name="speed_custom_title">Kecepatan khusus</string>
+    <string name="speed_custom_hint">Geser untuk memilih antara 0,25× dan 2×. Nada tidak berubah.</string>
     <string name="loop_pick_start">Ketuk akor tempat loop mulai.</string>
     <string name="loop_pick_end">Ketuk akor terakhir. Loop mulai dari %1$s.</string>
 
