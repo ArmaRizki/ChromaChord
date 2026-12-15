@@ -12,12 +12,13 @@
 
 use ct_cqt::plan::{PlanError, PlanStore};
 use ct_cqt::{estimate, hybrid_cqt, Plan, RationalResampler, SAMPLE_RATE};
-use ct_decode::{decode, DictError, Dictionary, RawSegment};
+use ct_decode::{decode_with, DictError, Dictionary, RawSegment};
 use ct_model::{ChordModel, ModelError};
 use ct_taxonomy::{ChordType, Shape, TypeSource};
 
 pub use ct_guitar::{voicings, Query, Voicing};
 pub use ct_model::SessionConfig;
+pub use ct_decode::{DecoderConfig, ObservationScale, StartMode, FRAME_SECONDS};
 
 /// How many guitar shapes a diagram carries by default.
 pub const DIAGRAM_LIMIT: usize = 3;
@@ -332,6 +333,9 @@ pub struct Engine {
     dict: Dictionary,
     model: ChordModel,
     cached_plan: Option<Plan>,
+    /// How the probability stream becomes chords. The reference settings by
+    /// default; the evaluation harness swaps it to measure a change.
+    decoder: DecoderConfig,
 }
 
 impl Engine {
@@ -349,7 +353,21 @@ impl Engine {
             dict: Dictionary::load(&assets.dict_path)?,
             model: ChordModel::load_with(&assets.model_path, config)?,
             cached_plan: None,
+            decoder: DecoderConfig::LEGACY,
         })
+    }
+
+    /// Decode with something other than the reference settings.
+    ///
+    /// This exists so one corpus run can compare decoders without rebuilding
+    /// the app: the ONNX session and the DSP assets are the same either way.
+    pub fn set_decoder(&mut self, decoder: DecoderConfig) {
+        self.decoder = decoder;
+    }
+
+    /// The decoder settings in force.
+    pub fn decoder(&self) -> &DecoderConfig {
+        &self.decoder
     }
 
     /// Load from the assets bundled beside the workspace.
@@ -451,7 +469,7 @@ impl Engine {
 
         // 5. Sequence decoding.
         let stage = Instant::now();
-        let raw = decode(&probabilities, &self.dict);
+        let raw = decode_with(&probabilities, &self.dict, &self.decoder);
         timings.decode_ms = millis(stage);
 
         let chords = postprocess(raw, &self.dict);

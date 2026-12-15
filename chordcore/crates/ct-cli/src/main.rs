@@ -21,6 +21,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 
+mod eval;
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
@@ -30,6 +32,7 @@ fn main() -> ExitCode {
 
     let result = match args[0].as_str() {
         "analyze" => analyze(&args[1..]),
+        "eval" => eval::run(&args[1..]),
         other => Err(format!("unknown command {other:?}; try --help")),
     };
 
@@ -49,6 +52,7 @@ ct-cli {version}
 
 USAGE:
     ct-cli analyze <file> [options]
+    ct-cli eval <corpus-dir> [options]     (accuracy against labelled songs)
 
 OPTIONS:
     -o, --out <file>     Write JSON here instead of stdout

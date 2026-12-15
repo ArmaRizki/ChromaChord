@@ -22,6 +22,13 @@ dist/
 # ONNX Runtime for the desktop CLI (downloaded, ~30 MB)
 /chordcore/runtime/
 
+# Evaluation corpus, reports and dumps: rendered audio is large and derived,
+# and the reference labels come from datasets that are not vendored here. Only
+# the notes and the scripts are tracked.
+/chordcore/eval/*
+!/chordcore/eval/README.md
+!/chordcore/eval/sweep.ps1
+
 # OS noise
 Thumbs.db
 .DS_Store

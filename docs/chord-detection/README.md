@@ -10,6 +10,7 @@ binary, atau percakapan sebelumnya.
 |---|---|---|
 | `SPEC-chord-detection.md` | agent | spesifikasi lengkap: pipeline, parameter, kontrak, test |
 | `AGENT-BRIEF.md` | agent | instruksi kerja: aturan, urutan milestone, definition of done |
+| `EVAL.md` | siapa pun yang mengubah mesin | cara mengukur akurasi, korpus, dan hasil 1.1.6 |
 | `schemas/analysis-result.schema.json` | agent + kode | kontrak JSON keluaran |
 | `README.md` | Anda | berkas ini |
 

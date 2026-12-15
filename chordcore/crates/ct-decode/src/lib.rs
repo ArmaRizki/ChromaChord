@@ -23,7 +23,10 @@ pub mod dict;
 pub mod viterbi;
 
 pub use dict::{ChordEntry, Dictionary, DictError};
-pub use viterbi::{decode, HeadProbabilities, RawSegment, HEAD_NAMES, HEAD_WIDTHS, SWITCH_PENALTY};
+pub use viterbi::{
+    decode, decode_with, DecoderConfig, HeadProbabilities, ObservationScale, RawSegment, StartMode,
+    HEAD_NAMES, HEAD_WIDTHS, SWITCH_PENALTY,
+};
 
 /// Seconds between frames in the canonical grid.
 pub const FRAME_SECONDS: f64 = 512.0 / 22_050.0;

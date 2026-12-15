@@ -39,7 +39,34 @@ chord change times; that guess could only ever be wrong, and it was removed in
 | `ct-arrange` | Transpose, capo, simplify and slash-bass switches on a finished report |
 | `ct-engine` | The whole pipeline behind `Engine::analyze_pcm`, plus the JSON report |
 | `ct-audio` | File decoding (Symphonia), downmix, silence gate — desktop only |
-| `ct-cli` | `ct-cli analyze <file>` driver and the test-song generator |
+| `ct-eval` | Accuracy harness: reference labels, frame metrics, segment boundaries |
+| `ct-cli` | `ct-cli analyze <file>` and `ct-cli eval <corpus>` drivers |
+
+## Measuring accuracy
+
+`ct-cli eval` scores the pipeline against songs whose chords are known, and
+`ct-cli eval --baseline` reports the difference to an earlier run. The corpus is
+rendered from CC BY 4.0 MIDI (Slakh/BabySlakh) because every redistribution-safe
+pop corpus with audio is research-licensed; the audio, the labels and the reports
+stay out of git under `chordcore/eval/`.
+
+```powershell
+cargo run --release -p ct-cli -- eval ../eval/corpus --label baseline --json ../eval/reports/baseline.json
+cargo run --release -p ct-cli -- eval ../eval/corpus --label trial --baseline ../eval/reports/baseline.json
+```
+
+The numbers are a comparison between builds, never an absolute claim about real
+records: the corpus is sampler timbre, and BabySlakh is 16 kHz. What each metric
+means, why the corpus is built this way, and the release gate are in
+[`docs/chord-detection/EVAL.md`](../docs/chord-detection/EVAL.md).
+
+First run on 18 forty-five-second clips (810 s): `majmin` 73.9 %, `bnd F` 73.4 %,
+boundaries 26 ms early on average but 106 ms absolute, 25.9 segments per minute.
+Thirteen decoder variants moved `majmin` by at most 0.3 points, so the decoder
+keeps the reference settings and the remaining error is the model's — see the
+results section of that document for the variants that were measured and
+rejected.
+
 
 ## Transpose and capo
 
