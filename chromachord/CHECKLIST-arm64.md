@@ -12,7 +12,7 @@ analisis yang sudah tersimpan di cache tidak menjalankan model lagi.
 
 - Ponsel Android 11 ke atas dengan `arm64-v8a` (hampir semua ponsel sejak 2017).
 - USB debugging aktif, dan `adb` bisa melihat perangkat (`adb devices`).
-- `dist/ChromaChord-1.1.4-release.apk` — build arm64-only, bukan `-PallAbis`.
+- `dist/ChromaChord-1.1.5-release.apk` — build arm64-only, bukan `-PallAbis`.
 - Berkas uji dari `chordcore/fixtures/` (dibuat ulang dengan
   `cargo run -p ct-cli --example synth` kalau belum ada).
 
@@ -57,7 +57,8 @@ pemilih berkas adalah UI sistem.
 | Dialog lisensi | Terbuka dari ikon info di layar pustaka, teksnya terbaca |
 | Putar lagu | Playhead bergerak; ketuk baris akor mana pun untuk melompat ke situ |
 | Loop dua akor | Tekan loop, ketuk akor kedua: pemutar kembali ke awal rentang terus-menerus |
-| Kecepatan 0,75× | Tempo turun, nada tidak berubah; menekan tombol lagi sampai kembali ke 1× |
+| Kecepatan dari menu | Pilih 0,75×: tempo turun, nada tidak berubah; menu menandai pilihan dengan centang |
+| Kecepatan khusus | Pilih "Kecepatan khusus…", geser ke 1,35×, tekan Pakai: angka di tombol ikut berubah |
 | Berkas terlalu panjang | Ditolak dengan pesan batas perangkat, aplikasi tetap hidup, baris pustaka jadi `Belum dianalisis · 8:00` |
 | Rotasi saat analisis | Analisis tidak dimulai ulang |
 | Pindah aplikasi saat analisis | Kembali ke aplikasi: analisis masih berjalan atau sudah selesai, bukan crash |

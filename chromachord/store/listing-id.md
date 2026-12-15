@@ -32,7 +32,7 @@ AKOR PER AKOR
 
 PUTAR ULANG BAGIAN SULIT
 • Tandai rentang beberapa akor sebagai loop; pemutar kembali ke awal rentang itu terus-menerus.
-• Pelankan sampai 0,5× atau percepat sampai 1,5× tanpa mengubah nada.
+• Pilih kecepatan dari menu 0,5× sampai 1,5×, atau atur sendiri antara 0,25× dan 2× tanpa mengubah nada.
 • Garis waktu sepanjang lagu menunjukkan posisi dan rentang loop; ketuk atau geser untuk melompat.
 
 SESUAIKAN DENGAN CARA ANDA BERMAIN
@@ -66,15 +66,16 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
-Versi 1.1.4
-• Bagan akor mendatar diganti daftar akor yang lebih lega: waktu mulai dan durasi
-• Kartu akor, garis waktu, dan tombol putar diperbesar
-• Tombol ubah dihapus; tekan lama akor untuk menyuntingnya
-• Loop beberapa akor sekaligus, dan kecepatan putar 0,5×–1,5×
+Versi 1.1.5
+• Kecepatan dipilih dari menu, bukan diklik berputar
+• Kecepatan khusus 0,25×–2× lewat penggeser
+• Tombol jeda kini di tengah bilah pemutar
 
-Versi 1.1.3
-• Akor bisa diubah sendiri: nada dasar, jenis, dan bass
-• Akor bisa dipotong atau digabung
+Versi 1.1.4
+• Daftar akor lebih lega: waktu mulai dan durasi
+• Kartu akor, garis waktu, dan tombol putar diperbesar
+• Tombol ubah dihapus; tekan lama akor untuk menyunting
+• Loop beberapa akor, kecepatan 0,5×–1,5×
 ```
 
 ## Isian lain di Play Console

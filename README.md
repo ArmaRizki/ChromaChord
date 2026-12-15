@@ -30,7 +30,7 @@ Ada, sesuai kebutuhan:
 
 - analisis akor dari berkas audio pilihan pengguna (SAF), tanpa unggah
 - kartu akor besar + daftar akor berisi waktu mulai dan durasi, playhead saat diputar
-- loop rentang beberapa akor dan kecepatan putar 0,5×–1,5× tanpa mengubah nada
+- loop rentang beberapa akor dan kecepatan putar dari menu, atau kecepatan khusus 0,25×–2×, tanpa mengubah nada
 - diagram akor gitar (voicing dicari saat runtime, bukan dibundel)
 - transpose −6..+6 yang ikut menggeser nada audio, capo 0..7 yang ikut menggeser nama akor, penyederhanaan akor, akor on-bass
 - pustaka lagu yang pernah dianalisis
@@ -77,9 +77,9 @@ desain ada di [`chordcore/README.md`](chordcore/README.md).
 
 | Berkas | Ukuran | Untuk |
 | --- | --- | --- |
-| `ChromaChord-1.1.4-release.apk` | 26,3 MB | dipasang di ponsel (arm64), bertanda tangan |
-| `ChromaChord-1.1.4-release.aab` | 27,1 MB | unggah ke Play Store |
-| `mapping-1.1.4/mapping.txt` | 24,3 MB | deobfuscation crash report rilis |
+| `ChromaChord-1.1.5-release.apk` | 26,3 MB | dipasang di ponsel (arm64), bertanda tangan |
+| `ChromaChord-1.1.5-release.aab` | 27,1 MB | unggah ke Play Store |
+| `mapping-1.1.5/mapping.txt` | 24,7 MB | deobfuscation crash report rilis |
 
 Versi rilis ditandatangani `chromachord-upload.jks` di root repo. Kunci itu
 harus dicadangkan; lihat bagian penandatanganan di

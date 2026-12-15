@@ -198,9 +198,9 @@ membuang blok `version-control-info.textproto` yang mencatat commit asalnya.
 
 | Berkas | Isi |
 | --- | --- |
-| `dist/ChromaChord-1.1.4-release.apk` | 26,3 MB, arm64-v8a saja, bertanda tangan |
-| `dist/ChromaChord-1.1.4-release.aab` | 27,1 MB, untuk Play Store |
-| `dist/mapping-1.1.4/mapping.txt` | 24,3 MB, peta deobfuscation untuk crash report R8 |
+| `dist/ChromaChord-1.1.5-release.apk` | 26,3 MB, arm64-v8a saja, bertanda tangan |
+| `dist/ChromaChord-1.1.5-release.aab` | 27,1 MB, untuk Play Store |
+| `dist/mapping-1.1.5/mapping.txt` | 24,7 MB, peta deobfuscation untuk crash report R8 |
 
 `mapping.txt` harus diunggah bersama setiap AAB; tanpanya stack trace rilis
 hanya berisi nama kelas hasil obfuscation. Peta disimpan per versi di
@@ -313,8 +313,11 @@ daftar.
 ## Loop dan kecepatan
 
 Bilah pemutar terdiri dari dua baris: garis waktu selebar layar di atas, lalu
-tombol putar 56 dp dengan loop dan kecepatan di sebelahnya, waktu berjalan di
-kiri dan durasi lagu di kanan.
+satu baris berisi tiga bagian selebar sama. Tombol putar 56 dp duduk di tengah;
+waktu berjalan dan tombol loop di kiri, kecepatan dan durasi lagu di kanan.
+Ketiga bagian memakai `weight(1f)`, jadi tombol putar tetap di tengah layar
+selebar apa pun angka jamnya — sebelumnya tombol itu menempel setelah jam, jadi
+tampak bergeser ke kiri.
 
 Garis waktu digambar sendiri (`ui/Timeline.kt`), bukan `Slider`, karena harus
 menampilkan rentang loop sebagai pita di bawah posisi. Posisi masuk sebagai
@@ -342,9 +345,19 @@ frame. Setelah `seekTo`, pemutar masih melaporkan posisi lama selama beberapa
 frame, jadi pembungkusan berikutnya ditahan sampai laporan itu turun di bawah
 ujung rentang.
 
-Kecepatan berputar 0,5× → 0,75× → 1× → 1,25× → 1,5×, dan nada tidak ikut
-berubah. Nilainya disimpan bersama transpose di `PlaybackParams`, jadi aturan
-"jangan sentuh pemutar yang diam" berlaku untuk keduanya.
+Kecepatan dipilih dari menu: 0,5×, 0,75×, 1×, 1,25×, dan 1,5×, ditambah
+"Kecepatan khusus…" yang membuka penggeser 0,25×–2× dengan langkah 0,05. Nada
+tidak ikut berubah. Sebelum 1.1.5 tombol kecepatan berputar satu nilai per
+ketukan, sehingga nilai di luar daftar tidak bisa dicapai dan isi daftarnya tidak
+terlihat sebelum ditekan. Nilainya disimpan bersama transpose di
+`PlaybackParams`, jadi aturan "jangan sentuh pemutar yang diam" berlaku untuk
+keduanya.
+
+Nilai dari penggeser dibulatkan ke perduapuluh (`PlaybackParams.customSpeed`)
+supaya pemutar menerima angka yang persis sama dengan preset. `0,05f` tidak
+eksak, jadi mengalikan sebuah nilai dengan `0,05` bisa menghasilkan
+`0,85000004`, yang tidak sama dengan `0,85f` maupun `1f`; pembulatan lewat
+bilangan bulat perduapuluh menghindarinya.
 
 ## Menyunting akor
 
@@ -397,13 +410,13 @@ karena bahasa Indonesia tidak mengubah bentuk kata benda setelah bilangan
 .\gradlew.bat :chromachord:testDebugUnitTest
 ```
 
-74 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
+77 tes, tanpa perangkat: kontrak JSON terhadap fixture Rust
 (`../chordcore/fixtures/song-300s.json`), suntingan laporan (ganti, potong,
 gabung, dan konversi pitch tampilan ke pitch analisis), penamaan 36 tipe akor,
-format waktu dan kecepatan, batas durasi, aritmetika rentang loop (rentang dari
-dua akor, pembungkusan, titik masuk), dan aturan kapan pitch serta kecepatan
-boleh dikirim ke pemutar (`PlaybackParams`). Tes memakai `org.json` asli, karena
-`org.json` di Android adalah stub yang melempar di JVM.
+format waktu dan kecepatan (termasuk kecepatan khusus), batas durasi, aritmetika
+rentang loop (rentang dari dua akor, pembungkusan, titik masuk), dan aturan kapan
+pitch serta kecepatan boleh dikirim ke pemutar (`PlaybackParams`). Tes memakai
+`org.json` asli, karena `org.json` di Android adalah stub yang melempar di JVM.
 
 ## Lisensi pihak ketiga
 
