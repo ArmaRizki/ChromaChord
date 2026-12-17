@@ -35,6 +35,15 @@ cargo run --release -p ct-eval --example make_corpus -- `
     --dataset <dir with TrackXXXXX/> --out ../eval/corpus --limit 24 --seconds 45
 ```
 
+`--without Bass` builds each clip by summing the stems and leaving out every
+stem of the named instrument classes (`--without Bass,Drums` for both), instead
+of using `mix.wav`. The reference labels stay those of the full MIDI, so the
+twin has the same harmony minus one instrument — that is how the question "what
+if the mix has no bass" is measured. Per track the builder prints how the sum of
+all stems compares to `mix.wav` (signal to residual, in dB; 50–60 dB on
+BabySlakh). Below about 40 dB the stems are not a faithful reproduction and the
+clips should not be trusted.
+
 ## Reading the numbers
 
 ```powershell
@@ -56,6 +65,12 @@ does not regress any single track by more than 2 points.
 so a knob's effect is one table rather than one rebuild. What has been measured
 so far, including the changes that were rejected, is in
 [`docs/chord-detection/EVAL.md`](../../docs/chord-detection/EVAL.md).
+
+`examples/frame_confusion.rs` answers a different question: not "how many frames
+are wrong" but "wrong how". It reads a corpus and the `.lab` files that
+`ct-cli eval --dump-labels <dir>` wrote for the same tracks — no model run — and
+splits the wrong frames into wrong third, root moved to another chord tone, and
+the rest, with the most common reference-to-prediction pairs.
 
 ## Two known differences from produced pop
 

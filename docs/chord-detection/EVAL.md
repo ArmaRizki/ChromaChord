@@ -12,6 +12,7 @@ tebakan.
 | Siapkan korpus | `cargo run --release -p ct-eval --example make_corpus -- ...` | `eval/corpus/<lagu>/audio.wav` + `labels.lab` |
 | Ukur satu build | `cargo run --release -p ct-cli -- eval eval/corpus --label ... --json ...` | angka per lagu + gabungan |
 | Bandingkan dua build | tambahkan `--baseline <laporan lama>` | selisih tiap metrik |
+| Lihat jenis kesalahannya | `frame_confusion --corpus <korpus> --dump <dump-labels>` | bentuk frame salah + pasangan akor yang tertukar |
 
 Korpus, laporan, dan audio render **tidak masuk git** (`chordcore/eval/`), hanya
 kodenya. Detail tata letak ada di `chordcore/eval/README.md`.
@@ -139,6 +140,69 @@ decoder yang menambah 3 poin. Kesalahan yang tersisa adalah kesalahan model:
 tanpa keheningan di antaranya. Karena itu rilis berikutnya tidak mengklaim
 akurasi lebih tinggi; yang dikirim adalah alat ukurnya, supaya percobaan
 berikutnya (model baru, korpus 44,1 kHz) bisa dinilai dengan angka.
+
+## Kalau tidak ada bass
+
+Keluhan yang diukur di sini: "kalau campurannya tidak punya instrumen bass, nama
+akornya salah; nada atas seperti tidak terbaca."
+
+Korpusnya sama, tapi klipnya dijumlah dari stem, bukan dari `mix.wav`:
+`make_corpus --without Bass` membuang setiap stem ber-`inst_class: Bass`. Label
+referensi tetap diturunkan dari MIDI penuh, karena membuang satu instrumen tidak
+mengubah harmoni yang tertulis. Jumlah **seluruh** stem mereproduksi `mix.wav`
+dalam 50–60 dB, jadi satu-satunya beda antar-klip adalah bass yang hilang.
+
+| Klip | root | majmin | stabil | 7th | full | bnd F |
+| --- | --- | --- | --- | --- | --- | --- |
+| campuran penuh (1.1.6) | 78,7 % | 73,9 % | 77,5 % | 71,7 % | 62,3 % | 73,4 % |
+| tanpa bass | 75,3 % | 71,4 % | 75,4 % | 66,8 % | 57,0 % | 69,7 % |
+| tanpa bass dan drum | 74,0 % | 70,0 % | 73,9 % | 65,0 % | 54,4 % | 70,7 % |
+
+Keluhannya nyata, tapi ukurannya 2,5 poin `majmin`, bukan "nada atas tidak
+terbaca sama sekali". Bass ikut menopang 5,3 poin `full`: tanpa bass, akor sering
+masih dinamai benar, hanya slash/bass-nya yang hilang.
+
+### Bobot head bass bukan penyebabnya
+
+Decoder menerima enam head; head bass berbobot sama dengan head lain. Kalau
+kesalahannya datang dari head itu, menurunkannya harus mengubah nama akor:
+
+| Bobot head bass | majmin | 7th | full |
+| --- | --- | --- | --- |
+| 1 (dipakai) | 71,4 % | 66,8 % | 57,0 % |
+| 0,5 | 71,3 % | 67,0 % | 57,0 % |
+| 0 | 71,3 % | 67,1 % | 6,6 % |
+
+`majmin` tidak bergerak satu poin pun; yang runtuh hanya `full` (6,6 %), karena
+tanpa head bass decoder tidak bisa menyebut bass sama sekali. Jadi head bass tidak
+pernah menarik nama akor — ia hanya menyumbang bass, dan `majmin` memang tidak
+melihatnya. Tidak ada knob decoder yang bisa dipakai untuk kasus ini.
+
+### Bentuk kesalahannya sama
+
+`examples/frame_confusion.rs` membaca `.lab` hasil `--dump-labels` dan
+mengelompokkan frame yang salah:
+
+| Bentuk frame salah | campuran penuh | tanpa bass |
+| --- | --- | --- |
+| akar benar, terts salah | 18,2 % | 13,6 % |
+| nada sama, akar lain | 0,0 % | 0,0 % |
+| akar pindah ke salah satu nada referensi | 49,2 % | 52,9 % |
+| lainnya | 32,6 % | 33,5 % |
+
+Dari kelompok ketiga, sekitar setengahnya pindah tepat **b3** di atas akar
+referensi: pasangan teratas di kedua korpus sama, `Xmin7` → mayor relatifnya
+(`Bmin7` → `Dmaj`, `Amin7` → `Cmaj`). Model membuang nada terendah akor dan
+menamai triad di atasnya — persis gejala yang dirasakan pendengar, dan bass
+membuatnya lebih sering karena bass biasanya justru nada terendah itu.
+
+Kalau seluruh kebingungan "minor 7 vs mayor relatif" bisa diputuskan benar,
+`majmin` naik sampai 6,4 poin (campuran penuh) atau 8,1 poin (tanpa bass). Itu
+lever terbesar yang tersisa, dan letaknya di model, bukan di decoder: keputusan
+itu dibuat dari probabilitas head yang sudah melihat nadanya. Heuristik
+pascaproses ("kalau ada energi b3 di bawah akar, sebut min7") akan menimpa model
+pada bukti yang ambigu, dan tidak bisa dibuktikan tidak merusak korpus campuran
+dalam satu siklus pengukuran. Karena itu tidak dikirim.
 
 ## Kalau ingin mengejar angka yang lebih tinggi
 

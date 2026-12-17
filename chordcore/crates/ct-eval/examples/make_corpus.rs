@@ -14,6 +14,12 @@
 //!     --dataset <dir with TrackXXXXX/> --out <corpus dir> [--limit 24] [--seconds 45]
 //! ```
 //!
+//! `--without Bass` builds the clip from the individual stems instead of
+//! `mix.wav`, leaving out every stem of the named instrument classes. That is
+//! how a "what if this mix had no bass" corpus is made: same song, same
+//! reference labels, one instrument gone. Instrument classes come from each
+//! track's `metadata.yaml`.
+//!
 //! Everything stays out of git: the dataset is CC BY 4.0 but large, and the
 //! clips are derived from it.
 
@@ -27,6 +33,8 @@ struct Args {
     limit: usize,
     seconds: f64,
     offset: f64,
+    /// Instrument classes to leave out; empty means use `mix.wav` as delivered.
+    without: Vec<String>,
 }
 
 fn main() -> Result<(), String> {
@@ -47,10 +55,6 @@ fn main() -> Result<(), String> {
         if made >= args.limit {
             break;
         }
-        let Some(audio) = find_audio(&dir) else {
-            skipped += 1;
-            continue;
-        };
         let Some(mid) = find_midi(&dir) else {
             skipped += 1;
             continue;
@@ -75,15 +79,14 @@ fn main() -> Result<(), String> {
             continue;
         }
 
-        let file = match ct_audio::decode_file(&audio) {
-            Ok(file) => file,
+        let (canonical, residual) = match load_audio(&dir, &args.without) {
+            Ok(pair) => pair,
             Err(e) => {
                 eprintln!("{}: {e}", dir.display());
                 skipped += 1;
                 continue;
             }
         };
-        let canonical = file.canonical();
         let rate = ct_cqt::SAMPLE_RATE as f64;
         let start = (args.offset * rate).round() as usize;
         let end = ((args.offset + args.seconds) * rate).round() as usize;
@@ -102,8 +105,12 @@ fn main() -> Result<(), String> {
             .map_err(|e| e.to_string())?;
 
         made += 1;
+        let fidelity = match residual {
+            Some(db) => format!(", stems match mix at {db:.1} dB"),
+            None => String::new(),
+        };
         println!(
-            "{id}  {:.2} s, {} spans, {:.0}% labelled",
+            "{id}  {:.2} s, {} spans, {:.0}% labelled{fidelity}",
             pcm.len() as f64 / rate,
             cropped.len(),
             labelled / args.seconds * 100.0
@@ -132,6 +139,125 @@ fn find_midi(dir: &Path) -> Option<PathBuf> {
         }
     }
     None
+}
+
+/// The audio to clip from, and how far summing the stems is from the delivered
+/// mix.
+///
+/// With nothing left out this is just `mix.wav` and the second value is `None`.
+/// Otherwise the stems of the excluded classes are skipped and the rest are
+/// added: the reference labels stay those of the full arrangement, so the clip
+/// is the same harmony minus one instrument.
+///
+/// The residual is measured against *all* stems, not only the kept ones: it
+/// answers "do these renders reproduce the mix at all", which is what has to
+/// hold before a stem-built twin can be trusted to differ only by what was
+/// removed.
+fn load_audio(dir: &Path, without: &[String]) -> Result<(Vec<f32>, Option<f64>), String> {
+    let mix = find_audio(dir).ok_or_else(|| format!("{}: no audio file", dir.display()))?;
+    let mix_pcm = ct_audio::decode_file(&mix)
+        .map_err(|e| e.to_string())?
+        .canonical();
+
+    if without.is_empty() {
+        return Ok((mix_pcm, None));
+    }
+
+    let classes = stem_classes(&dir.join("metadata.yaml"))?;
+    let mut all = vec![0f32; mix_pcm.len()];
+    let mut kept = vec![0f32; mix_pcm.len()];
+    let mut used = 0usize;
+    for (stem, class) in &classes {
+        let Some(path) = find_stem(dir, stem) else {
+            continue; // a stem listed but never rendered
+        };
+        let pcm = ct_audio::decode_file(&path)
+            .map_err(|e| e.to_string())?
+            .canonical();
+        if pcm.len() != all.len() {
+            return Err(format!(
+                "{}: {stem} is {} samples, mix.wav is {}",
+                dir.display(),
+                pcm.len(),
+                all.len()
+            ));
+        }
+        used += 1;
+        add_into(&mut all, &pcm);
+        if !without.iter().any(|w| w.eq_ignore_ascii_case(class)) {
+            add_into(&mut kept, &pcm);
+        }
+    }
+    if used == 0 {
+        return Err(format!("{}: no rendered stems to sum", dir.display()));
+    }
+    Ok((kept, Some(residual_snr(&mix_pcm, &all))))
+}
+
+/// `S03` -> `stems/S03.wav`, or `.flac` if that is what was rendered.
+fn find_stem(dir: &Path, stem: &str) -> Option<PathBuf> {
+    for ext in ["wav", "flac"] {
+        let path = dir.join("stems").join(format!("{stem}.{ext}"));
+        if path.exists() {
+            return Some(path);
+        }
+    }
+    None
+}
+
+/// Stem id and instrument class, in file order, from a Slakh `metadata.yaml`.
+///
+/// Only the two-level `stems:` block matters, so this is a line walk rather
+/// than a YAML parser: two-space `Sxx:` opens a stem, deeper
+/// `inst_class: ...` names it. Anything else is ignored.
+fn stem_classes(path: &Path) -> Result<Vec<(String, String)>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut in_stems = false;
+    for line in text.lines() {
+        if !line.starts_with(' ') {
+            in_stems = line.trim_end() == "stems:";
+            continue;
+        }
+        if !in_stems {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        let body = line.trim();
+        if indent == 2 && body.ends_with(':') {
+            out.push((body.trim_end_matches(':').to_string(), String::new()));
+        } else if indent >= 4 {
+            if let Some(rest) = body.strip_prefix("inst_class:") {
+                if let Some(last) = out.last_mut() {
+                    last.1 = rest.trim().trim_matches('"').to_string();
+                }
+            }
+        }
+    }
+    out.retain(|(_, class)| !class.is_empty());
+    if out.is_empty() {
+        return Err(format!("{}: lists no stems", path.display()));
+    }
+    Ok(out)
+}
+
+fn add_into(dst: &mut [f32], src: &[f32]) {
+    for (d, s) in dst.iter_mut().zip(src) {
+        *d += *s;
+    }
+}
+
+/// Signal-to-residual ratio in dB: how much of the mix the sum explains.
+fn residual_snr(mix: &[f32], sum: &[f32]) -> f64 {
+    let mut signal = 0f64;
+    let mut noise = 0f64;
+    for (m, s) in mix.iter().zip(sum) {
+        let m = *m as f64;
+        let d = m - *s as f64;
+        signal += m * m;
+        noise += d * d;
+    }
+    10.0 * (signal / noise.max(1e-20)).log10()
 }
 
 fn crop(spans: &[Span], start: f64, end: f64) -> Vec<Span> {
@@ -189,12 +315,14 @@ fn write_wav(path: &Path, pcm: &[f32], rate: u32) -> Result<(), String> {
     std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-fn parse_args() -> Result<Args, String> {    let args: Vec<String> = std::env::args().skip(1).collect();
+fn parse_args() -> Result<Args, String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
     let mut dataset = None;
     let mut out = None;
     let mut limit = 24usize;
     let mut seconds = 45.0;
     let mut offset = 0.0;
+    let mut without: Vec<String> = Vec::new();
 
     let mut i = 0;
     while i < args.len() {
@@ -216,6 +344,13 @@ fn parse_args() -> Result<Args, String> {    let args: Vec<String> = std::env::a
                     .parse()
                     .map_err(|_| "--offset wants a number")?
             }
+            "--without" => {
+                without = take(&args, &mut i, "--without")?
+                    .split(',')
+                    .map(|class| class.trim().to_string())
+                    .filter(|class| !class.is_empty())
+                    .collect();
+            }
             other => return Err(format!("unknown option {other:?}")),
         }
         i += 1;
@@ -227,6 +362,7 @@ fn parse_args() -> Result<Args, String> {    let args: Vec<String> = std::env::a
         limit,
         seconds,
         offset,
+        without,
     })
 }
 
