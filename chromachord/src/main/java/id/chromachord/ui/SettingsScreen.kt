@@ -7,35 +7,48 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import id.chromachord.R
 import id.chromachord.data.AnalysisCacheStats
 import id.chromachord.data.SongStore
@@ -44,27 +57,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Home settings: theme, keep-awake, resume, default chord display, cache and
- * the About/Licenses entry.
+ * Full-page settings: theme, keep-awake, resume, default chord display, cache
+ * and the About/Licenses entry.
  *
  * Every control writes straight to [SettingsState] (or, for the cache, to
  * [SongStore]); there is no Apply button because there is nothing to apply.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun SettingsSheet(
+fun SettingsScreen(
     store: SongStore,
     settings: SettingsState,
-    onCacheCleared: () -> Unit,
-    onShowLicenses: () -> Unit,
-    onDismiss: () -> Unit,
+    onBack: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var stats by remember { mutableStateOf<AnalysisCacheStats?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         stats = withContext(Dispatchers.IO) { store.analysisCacheStats() }
@@ -83,17 +94,33 @@ fun SettingsSheet(
         }.getOrNull().orEmpty().ifBlank { "?" }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+            )
+        },
+    ) { padding ->
         Column(
             Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
+                .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge)
-
             // Theme
             SectionTitle(R.string.settings_theme_title)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -202,7 +229,7 @@ fun SettingsSheet(
             )
             Hint(stringResource(R.string.settings_offline_note))
             OutlinedButton(
-                onClick = onShowLicenses,
+                onClick = { showLicenses = true },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.licenses_title))
@@ -227,7 +254,6 @@ fun SettingsSheet(
                                 store.analysisCacheStats()
                             }
                             clearing = false
-                            onCacheCleared()
                         }
                     },
                 ) {
@@ -240,6 +266,54 @@ fun SettingsSheet(
                 }
             },
         )
+    }
+
+    if (showLicenses) {
+        LicenseDialog(onDismiss = { showLicenses = false })
+    }
+}
+
+/**
+ * The third-party notices, shipped as `res/raw/licenses.txt`.
+ *
+ * MIT and ISC both require the notice to travel with the binary, and the APK
+ * carries lv-chordia's weights, its DSP tables and ONNX Runtime — so the text
+ * has to be reachable from inside the app, not just from the repository.
+ */
+@Composable
+private fun LicenseDialog(onDismiss: () -> Unit) {
+    val resources = LocalResources.current
+    val body = remember {
+        runCatching {
+            resources.openRawResource(R.raw.licenses)
+                .bufferedReader()
+                .use { it.readText() }
+        }.getOrElse { resources.getString(R.string.licenses_unreadable) }
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
+                Text(stringResource(R.string.licenses_title), style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    body,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                    ),
+                    modifier = Modifier
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(rememberScrollState()),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+                }
+            }
+        }
     }
 }
 

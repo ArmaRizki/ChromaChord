@@ -16,14 +16,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -38,9 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -54,14 +49,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import id.chromachord.R
 import id.chromachord.data.Song
 import id.chromachord.data.SongStore
@@ -71,14 +63,16 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(store: SongStore, settings: SettingsState, onOpen: (Long) -> Unit) {
+fun LibraryScreen(
+    store: SongStore,
+    onOpen: (Long) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
-    var showLicenses by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
 
     LaunchedEffect(refreshKey) {
         songs = withContext(Dispatchers.IO) { store.list() }
@@ -120,7 +114,7 @@ fun LibraryScreen(store: SongStore, settings: SettingsState, onOpen: (Long) -> U
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
                 actions = {
-                    IconButton(onClick = { showSettings = true }) {
+                    IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.cd_settings))
                     }
                 },
@@ -162,67 +156,6 @@ fun LibraryScreen(store: SongStore, settings: SettingsState, onOpen: (Long) -> U
                             },
                         )
                     }
-                }
-            }
-        }
-    }
-
-    if (showSettings) {
-        SettingsSheet(
-            store = store,
-            settings = settings,
-            onCacheCleared = { refreshKey++ },
-            onShowLicenses = {
-                showSettings = false
-                showLicenses = true
-            },
-            onDismiss = { showSettings = false },
-        )
-    }
-
-    if (showLicenses) {
-        LicenseDialog(onDismiss = { showLicenses = false })
-    }
-}
-
-/**
- * The third-party notices, shipped as `res/raw/licenses.txt`.
- *
- * MIT and ISC both require the notice to travel with the binary, and the APK
- * carries lv-chordia's weights, its DSP tables and ONNX Runtime — so the text
- * has to be reachable from inside the app, not just from the repository.
- */
-@Composable
-private fun LicenseDialog(onDismiss: () -> Unit) {
-    val resources = LocalResources.current
-    val body = remember {
-        runCatching {
-            resources.openRawResource(R.raw.licenses)
-                .bufferedReader()
-                .use { it.readText() }
-        }.getOrElse { resources.getString(R.string.licenses_unreadable) }
-    }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
-                Text(stringResource(R.string.licenses_title), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    body,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                    ),
-                    modifier = Modifier
-                        .heightIn(max = 460.dp)
-                        .verticalScroll(rememberScrollState()),
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
                 }
             }
         }

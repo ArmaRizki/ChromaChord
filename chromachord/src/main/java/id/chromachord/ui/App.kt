@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -11,26 +12,43 @@ import androidx.compose.ui.platform.LocalContext
 import id.chromachord.data.SongStore
 
 /**
- * Two screens, no navigation library: the library, and one song.
+ * Three screens, no navigation library: the library, one song, and settings.
  *
- * `songId == 0` is the library. The id survives configuration changes, so
- * rotating the phone does not throw away a running analysis.
+ * `songId == 0` is the library. The id and the settings flag survive
+ * configuration changes, so rotating the phone does not throw away a running
+ * analysis.
  */
 @Composable
 fun ChromaChordApp(settings: SettingsState) {
     val context = LocalContext.current
     val store = remember { SongStore(context) }
     var songId by rememberSaveable { mutableLongStateOf(0L) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
-    if (songId == 0L) {
-        LibraryScreen(store = store, settings = settings, onOpen = { songId = it })
-    } else {
-        BackHandler { songId = 0L }
-        SongScreen(
+    when {
+        showSettings -> {
+            BackHandler { showSettings = false }
+            SettingsScreen(
+                store = store,
+                settings = settings,
+                onBack = { showSettings = false },
+            )
+        }
+
+        songId == 0L -> LibraryScreen(
             store = store,
-            settings = settings,
-            songId = songId,
-            onBack = { songId = 0L },
+            onOpen = { songId = it },
+            onOpenSettings = { showSettings = true },
         )
+
+        else -> {
+            BackHandler { songId = 0L }
+            SongScreen(
+                store = store,
+                settings = settings,
+                songId = songId,
+                onBack = { songId = 0L },
+            )
+        }
     }
 }
