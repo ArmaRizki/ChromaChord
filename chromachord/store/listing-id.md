@@ -60,12 +60,17 @@ YANG PERLU DIKETAHUI
 • Antarmuka berbahasa Indonesia.
 
 LISENSI
-Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pustaka librosa (ISC). Teks lisensi lengkap ada di dalam aplikasi, di ikon info pada layar pustaka.
+Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pustaka librosa (ISC). Teks lisensi lengkap ada di dalam aplikasi, lewat Setelan lalu Tentang.
 ```
 
 ## Yang baru di versi ini (maks. 500)
 
 ```
+Versi 1.1.7
+• Setelan baru di beranda: tema (ikut sistem, terang, gelap, AMOLED), layar tetap menyala, lanjutkan posisi terakhir, tampilan akor bawaan, dan hapus cache analisis
+• AMOLED memakai latar hitam pekat dan selalu gelap
+• Tentang dan lisensi kini ada di Setelan
+
 Versi 1.1.6
 • Hasil deteksi akor sama seperti versi sebelumnya
 • Rilis ini menyiapkan pengukuran akurasi untuk pembaruan berikutnya

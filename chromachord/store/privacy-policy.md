@@ -93,7 +93,7 @@ ChromaChord memakai komponen berikut, semuanya berjalan **luring** di perangkat:
 
 Tidak satu pun dari komponen ini melakukan koneksi jaringan, dan tidak ada yang
 menerima data Anda. Teks lisensi lengkapnya tersedia di dalam aplikasi, lewat
-ikon info di layar pustaka.
+Setelan lalu Tentang.
 
 Aplikasi **tidak** memakai Google Play Services, Firebase, Crashlytics, Facebook
 SDK, atau jaringan iklan.

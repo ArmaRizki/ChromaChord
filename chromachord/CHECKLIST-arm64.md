@@ -12,7 +12,7 @@ analisis yang sudah tersimpan di cache tidak menjalankan model lagi.
 
 - Ponsel Android 11 ke atas dengan `arm64-v8a` (hampir semua ponsel sejak 2017).
 - USB debugging aktif, dan `adb` bisa melihat perangkat (`adb devices`).
-- `dist/ChromaChord-1.1.6-release.apk` — build arm64-only, bukan `-PallAbis`.
+- `dist/ChromaChord-1.1.7-release.apk` — build arm64-only, bukan `-PallAbis`.
 - Berkas uji dari `chordcore/fixtures/` (dibuat ulang dengan
   `cargo run -p ct-cli --example synth` kalau belum ada).
 
@@ -54,7 +54,7 @@ pemilih berkas adalah UI sistem.
 | Transpose −6 | Akor turun 6 semitone (C → F#), audio ikut turun |
 | Capo 3 | Nama akor turun 3 semitone (C → A), audio tidak berubah, bentuk gitar digambar untuk nada tertulis |
 | Capo 7 | Label berubah jadi `7`, tidak ada crash |
-| Dialog lisensi | Terbuka dari ikon info di layar pustaka, teksnya terbaca |
+| Dialog lisensi | Terbuka dari Setelan › Tentang › Lisensi, teksnya terbaca |
 | Putar lagu | Playhead bergerak; ketuk baris akor mana pun untuk melompat ke situ |
 | Loop dua akor | Tekan loop, ketuk akor kedua: pemutar kembali ke awal rentang terus-menerus |
 | Kecepatan dari menu | Pilih 0,75×: tempo turun, nada tidak berubah; menu menandai pilihan dengan centang |
