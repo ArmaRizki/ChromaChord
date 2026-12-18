@@ -77,9 +77,9 @@ desain ada di [`chordcore/README.md`](chordcore/README.md).
 
 | Berkas | Ukuran | Untuk |
 | --- | --- | --- |
-| `ChromaChord-1.1.7-release.apk` | 26,4 MB | dipasang di ponsel (arm64), bertanda tangan |
-| `ChromaChord-1.1.7-release.aab` | 27,1 MB | unggah ke Play Store |
-| `mapping-1.1.7/mapping.txt` | 25,0 MB | deobfuscation crash report rilis |
+| `ChromaChord-1.1.8-release.apk` | 26,4 MB | dipasang di ponsel (arm64), bertanda tangan |
+| `ChromaChord-1.1.8-release.aab` | 27,1 MB | unggah ke Play Store |
+| `mapping-1.1.8/mapping.txt` | 25,0 MB | deobfuscation crash report rilis |
 
 Versi rilis ditandatangani `chromachord-upload.jks` di root repo. Kunci itu
 harus dicadangkan; lihat bagian penandatanganan di

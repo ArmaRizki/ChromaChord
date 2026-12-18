@@ -66,6 +66,10 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
+Versi 1.1.8
+• Halaman Setelan kini layar penuh dengan tombol kembali, bukan panel pop-up
+• Isi setelan tetap sama: tema, layar tetap menyala, lanjutkan posisi, tampilan akor bawaan, dan hapus cache
+
 Versi 1.1.7
 • Setelan baru di beranda: tema (ikut sistem, terang, gelap, AMOLED), layar tetap menyala, lanjutkan posisi terakhir, tampilan akor bawaan, dan hapus cache analisis
 • AMOLED memakai latar hitam pekat dan selalu gelap
