@@ -27,7 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -71,13 +71,14 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(store: SongStore, onOpen: (Long) -> Unit) {
+fun LibraryScreen(store: SongStore, settings: SettingsState, onOpen: (Long) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var showLicenses by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     LaunchedEffect(refreshKey) {
         songs = withContext(Dispatchers.IO) { store.list() }
@@ -119,8 +120,8 @@ fun LibraryScreen(store: SongStore, onOpen: (Long) -> Unit) {
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
                 actions = {
-                    IconButton(onClick = { showLicenses = true }) {
-                        Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.cd_licenses))
+                    IconButton(onClick = { showSettings = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.cd_settings))
                     }
                 },
             )
@@ -164,6 +165,19 @@ fun LibraryScreen(store: SongStore, onOpen: (Long) -> Unit) {
                 }
             }
         }
+    }
+
+    if (showSettings) {
+        SettingsSheet(
+            store = store,
+            settings = settings,
+            onCacheCleared = { refreshKey++ },
+            onShowLicenses = {
+                showSettings = false
+                showLicenses = true
+            },
+            onDismiss = { showSettings = false },
+        )
     }
 
     if (showLicenses) {

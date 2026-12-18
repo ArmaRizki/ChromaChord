@@ -107,4 +107,17 @@ class FormatTest {
         assertEquals("1", formatSpeed(-1f))
         assertEquals("1", formatSpeed(Float.NaN))
     }
+
+    @Test
+    fun `a cache size uses Indonesian units and comma`() {
+        assertEquals("0 B", formatBytes(0))
+        assertEquals("0 B", formatBytes(-5))
+        assertEquals("512 B", formatBytes(512))
+        assertEquals("1,0 KB", formatBytes(1024))
+        assertEquals("12,4 KB", formatBytes(12_700))
+        assertEquals("3,8 MB", formatBytes(3_984_588))
+        assertEquals("125 MB", formatBytes(131_072_000))
+        Locale.setDefault(Locale.GERMANY)
+        assertEquals("1,5 MB", formatBytes(1_572_864))
+    }
 }

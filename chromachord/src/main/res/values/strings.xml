@@ -44,6 +44,7 @@
 
     <!-- Content descriptions: read by TalkBack, never drawn. -->
     <string name="cd_licenses">Lisensi</string>
+    <string name="cd_settings">Setelan</string>
     <string name="cd_back">Kembali</string>
     <string name="cd_display">Tampilan</string>
     <string name="cd_play">Putar</string>
@@ -76,6 +77,7 @@
     <string name="edit_merge">Gabung ke akor sebelumnya</string>
     <string name="action_save">Simpan</string>
     <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
     <string name="action_apply">Pakai</string>
     <string name="reanalyze_edits_title">Analisis ulang?</string>
     <string name="reanalyze_edits_message">Suntingan akor akan hilang dan diganti hasil mesin.</string>
@@ -122,5 +124,41 @@
     <string name="simplify_subtitle">Semua akor jadi mayor atau minor</string>
     <string name="onbass_title">Bass slash</string>
     <string name="onbass_subtitle">Tampilkan bass, mis. C/E</string>
+
+    <!-- Settings sheet -->
+    <string name="settings_title">Setelan</string>
+
+    <string name="settings_theme_title">Tema</string>
+    <string name="theme_system">Ikuti sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_hint">AMOLED memakai latar hitam pekat dan selalu gelap.</string>
+
+    <string name="settings_keep_awake_title">Layar tetap menyala</string>
+    <string name="keep_awake_song">Selama layar lagu terbuka</string>
+    <string name="keep_awake_playing">Hanya saat memutar</string>
+    <string name="keep_awake_off">Tidak</string>
+    <string name="keep_awake_hint_song">Termasuk saat analisis berjalan.</string>
+    <string name="keep_awake_hint_playing">Layar boleh meredup saat dijeda.</string>
+    <string name="keep_awake_hint_off">Layar mengikuti pengaturan perangkat.</string>
+
+    <string name="settings_resume_title">Lanjutkan posisi terakhir</string>
+    <string name="settings_resume_subtitle">Saat lagu dibuka lagi, pemutar mulai dari posisi terakhir.</string>
+
+    <string name="settings_defaults_title">Tampilan akor bawaan</string>
+
+    <string name="settings_data_title">Data</string>
+    <string name="settings_cache_title">Cache analisis</string>
+    <string name="settings_cache_empty">Belum ada lagu yang dianalisis</string>
+    <string name="settings_cache_summary" tools:ignore="PluralsCandidate">%1$d lagu dianalisis · sekitar %2$s</string>
+    <string name="settings_cache_loading">Menghitung…</string>
+    <string name="settings_cache_clear">Hapus cache analisis</string>
+    <string name="settings_cache_clear_title">Hapus cache analisis?</string>
+    <string name="settings_cache_clear_message">Semua hasil analisis dan posisi terakhir akan dihapus. Lagu tetap ada di pustaka dan perlu dianalisis ulang saat dibuka.</string>
+
+    <string name="settings_about_title">Tentang</string>
+    <string name="settings_version">Versi %1$s</string>
+    <string name="settings_offline_note">Berjalan sepenuhnya di perangkat ini. Tanpa koneksi internet, tanpa unggah audio.</string>
 
 </resources>

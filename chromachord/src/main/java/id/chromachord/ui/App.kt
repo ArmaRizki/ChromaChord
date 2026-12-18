@@ -17,17 +17,18 @@ import id.chromachord.data.SongStore
  * rotating the phone does not throw away a running analysis.
  */
 @Composable
-fun ChromaChordApp() {
+fun ChromaChordApp(settings: SettingsState) {
     val context = LocalContext.current
     val store = remember { SongStore(context) }
     var songId by rememberSaveable { mutableLongStateOf(0L) }
 
     if (songId == 0L) {
-        LibraryScreen(store = store, onOpen = { songId = it })
+        LibraryScreen(store = store, settings = settings, onOpen = { songId = it })
     } else {
         BackHandler { songId = 0L }
         SongScreen(
             store = store,
+            settings = settings,
             songId = songId,
             onBack = { songId = 0L },
         )

@@ -37,6 +37,31 @@ fun formatSeconds(seconds: Double): String {
 }
 
 /**
+ * A cache size in Indonesian notation: `0 B`, `512 B`, `12,4 KB`, `3,8 MB`.
+ *
+ * Below a kilobyte a whole number of bytes is clearer than a decimal; above
+ * it one decimal is enough to tell a 3,8 MB cache from a 4,2 MB one, and
+ * hundreds are rounded to whole units.
+ */
+fun formatBytes(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+    if (bytes < 1024L) return "$bytes B"
+    val units = arrayOf("KB", "MB", "GB", "TB")
+    var value = bytes.toDouble() / 1024.0
+    var unit = 0
+    while (value >= 1024.0 && unit < units.lastIndex) {
+        value /= 1024.0
+        unit++
+    }
+    val formatted = if (value >= 100.0) {
+        String.format(Locale.US, "%.0f", value)
+    } else {
+        String.format(Locale.US, "%.1f", value).replace('.', ',')
+    }
+    return "$formatted ${units[unit]}"
+}
+
+/**
  * A playback speed as a bare number: `1`, `0,75`, `1,25`.
  *
  * Trailing zeros are dropped, so normal speed reads as `1×` and not `1,00×`;

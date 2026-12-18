@@ -19,9 +19,14 @@ data class Song(
     /** Cached schema-v3 report, or null until the song is analysed. */
     val reportJson: String?,
     val analyzedAt: Long,
+    /** Where playback last stopped, in milliseconds. 0 means the beginning. */
+    val lastPosMs: Long = 0,
 ) {
     val analyzed: Boolean get() = reportJson != null
 }
+
+/** How much cached analysis the library holds, for the Settings sheet. */
+data class AnalysisCacheStats(val songCount: Int, val bytes: Long)
 
 /**
  * The song library: a URI, a title and the cached analysis.
@@ -30,7 +35,7 @@ data class Song(
  * the persisted SAF permission keeps the URI readable after a reboot.
  */
 class SongStore(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "ChromaChord.db", null, 3) {
+    SQLiteOpenHelper(context.applicationContext, "ChromaChord.db", null, 4) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -42,7 +47,8 @@ class SongStore(context: Context) :
                 duration_sec REAL NOT NULL DEFAULT 0,
                 preview TEXT,
                 report_json TEXT,
-                analyzed_at INTEGER NOT NULL DEFAULT 0
+                analyzed_at INTEGER NOT NULL DEFAULT 0,
+                last_pos_ms INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent(),
         )
@@ -52,6 +58,9 @@ class SongStore(context: Context) :
         // Version 1 is the first schema; later versions migrate here.
         if (oldVersion < 2) refreshPreviews(db)
         if (oldVersion < 3) dropFlattenedElevenths(db)
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE songs ADD COLUMN last_pos_ms INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     /**
@@ -143,6 +152,9 @@ class SongStore(context: Context) :
             put("preview", preview)
             put("report_json", reportJson)
             put("analyzed_at", System.currentTimeMillis())
+            // A fresh analysis has new chord boundaries, so a position saved
+            // against the old ones is no longer where the user was.
+            put("last_pos_ms", 0)
         }
         writableDatabase.update("songs", values, "id = ?", arrayOf(id.toString()))
     }
@@ -185,8 +197,55 @@ class SongStore(context: Context) :
             putNull("report_json")
             putNull("preview")
             put("analyzed_at", 0)
+            put("last_pos_ms", 0)
         }
         writableDatabase.update("songs", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    /** Save where playback stopped, in milliseconds. */
+    fun setLastPosition(id: Long, positionMs: Long) {
+        val values = ContentValues().apply { put("last_pos_ms", positionMs.coerceAtLeast(0L)) }
+        writableDatabase.update("songs", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    /** How many songs have a cached report, and roughly how big all of them are. */
+    fun analysisCacheStats(): AnalysisCacheStats =
+        readableDatabase.rawQuery(
+            """
+            SELECT COUNT(*),
+                   COALESCE(SUM(LENGTH(CAST(report_json AS BLOB))), 0)
+              FROM songs
+             WHERE report_json IS NOT NULL
+            """.trimIndent(),
+            null,
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                AnalysisCacheStats(cursor.getInt(0), cursor.getLong(1))
+            } else {
+                AnalysisCacheStats(0, 0)
+            }
+        }
+
+    /**
+     * Drop every cached report, keeping the library rows and their URIs.
+     *
+     * Saved positions go with the reports: they point at chord boundaries of
+     * the analysis that is being discarded.
+     */
+    fun clearAllAnalyses() {
+        val values = ContentValues().apply {
+            putNull("report_json")
+            putNull("preview")
+            put("analyzed_at", 0)
+            put("last_pos_ms", 0)
+        }
+        writableDatabase.update("songs", values, null, null)
+    }
+
+    /** Forget every saved playback position without touching the reports. */
+    fun clearAllPositions() {
+        val values = ContentValues().apply { put("last_pos_ms", 0) }
+        writableDatabase.update("songs", values, "last_pos_ms != 0", null)
     }
 
     private fun Cursor.toSong(): Song = Song(
@@ -197,5 +256,6 @@ class SongStore(context: Context) :
         preview = getString(getColumnIndexOrThrow("preview")),
         reportJson = getString(getColumnIndexOrThrow("report_json")),
         analyzedAt = getLong(getColumnIndexOrThrow("analyzed_at")),
+        lastPosMs = getLong(getColumnIndexOrThrow("last_pos_ms")),
     )
 }

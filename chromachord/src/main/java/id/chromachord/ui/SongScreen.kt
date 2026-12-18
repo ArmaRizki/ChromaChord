@@ -56,6 +56,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -77,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -107,7 +109,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
+fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: () -> Unit) {
     val context = LocalContext.current
     // `resources` rather than `context.getString`: the analysis coroutine runs
     // off the composition, and lint flags pulling resource values through the
@@ -136,17 +138,34 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
 
     var transpose by rememberSaveable { mutableIntStateOf(0) }
     var capo by rememberSaveable { mutableIntStateOf(0) }
-    var simplify by rememberSaveable { mutableStateOf(false) }
-    var onBass by rememberSaveable { mutableStateOf(true) }
+    var simplify by rememberSaveable { mutableStateOf(settings.defaultSimplify) }
+    var onBass by rememberSaveable { mutableStateOf(settings.defaultOnBass) }
 
     var positionSec by remember { mutableFloatStateOf(0f) }
     var durationSec by remember { mutableFloatStateOf(0f) }
     var playing by remember { mutableStateOf(false) }
+    // True once a song has played to its end. Keeps the screen's onDispose
+    // from saving the end position after completion reset it to zero.
+    var finished by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf(false) }
     var playbackError by remember { mutableStateOf<String?>(null) }
     var transposeUnsupported by remember { mutableStateOf(false) }
     var speedUnsupported by remember { mutableStateOf(false) }
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
+
+    // Keep the screen on without a wake lock: the window flag is enough while
+    // this activity is in front, and it is restored when leaving the screen.
+    val view = LocalView.current
+    val keepScreenOn = when (settings.keepAwakeMode) {
+        KeepAwakeMode.SONG_SCREEN -> true
+        KeepAwakeMode.PLAYING -> playing
+        KeepAwakeMode.OFF -> false
+    }
+    DisposableEffect(view) {
+        val previous = view.keepScreenOn
+        onDispose { view.keepScreenOn = previous }
+    }
+    SideEffect { view.keepScreenOn = keepScreenOn }
 
     // The loop the user picked, in song seconds. A range rather than a chord: a
     // riff is usually three or four chords long.
@@ -176,6 +195,10 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
     }
 
     val loopNow = rememberUpdatedState(loop)
+    val preparedNow = rememberUpdatedState(prepared)
+    val finishedNow = rememberUpdatedState(finished)
+    val songIdNow = rememberUpdatedState(songId)
+    val resumeEnabledNow = rememberUpdatedState(settings.resumePosition)
     DisposableEffect(Unit) {
         // The callback fires on the thread that created the player, which is
         // the main thread here, so it may touch Compose state.
@@ -189,12 +212,34 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                     player.start()
                 }
                 positionSec = range.startSec.toFloat()
+                finished = false
             } else {
                 playing = false
+                finished = true
                 positionSec = 0f
+                // A finished song starts from the top next time, not from the
+                // last frame it played. Written now rather than in a
+                // coroutine, so leaving the screen immediately cannot cancel
+                // the reset and keep the old end position.
+                runCatching { store.setLastPosition(songIdNow.value, 0L) }
             }
         }
         onDispose {
+            // The composition may be going away, so the scope above could be
+            // cancelled before a coroutine runs; this one small update is
+            // written directly, before the player is released.
+            if (
+                resumeEnabledNow.value &&
+                preparedNow.value &&
+                !finishedNow.value
+            ) {
+                val durationMs = runCatching { player.duration }.getOrDefault(0)
+                val ms = runCatching { player.currentPosition }.getOrDefault(0)
+                val nearEnd = durationMs > 0 && ms >= durationMs - 1000
+                if (ms > 0 && !nearEnd) {
+                    runCatching { store.setLastPosition(songIdNow.value, ms.toLong()) }
+                }
+            }
             runCatching {
                 player.setOnCompletionListener(null)
                 player.release()
@@ -333,6 +378,7 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             return@LaunchedEffect
         }
         positionSec = 0f
+        finished = false
         playbackError = null
         // `reset` drops the pitch and speed with the source, so the player is
         // back at its own defaults before anything is pushed.
@@ -361,6 +407,14 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
                 // The container's duration is more reliable than the analysed
                 // one, which stops at the last decoded frame.
                 if (millis > 0) durationSec = millis / 1000f
+                // Put the playhead back where the user left it, but only while
+                // paused: opening a song must not start playing by itself. A
+                // position in the last second is treated as the end.
+                val resumeMs = if (settings.resumePosition) song?.lastPosMs ?: 0L else 0L
+                if (millis > 0 && resumeMs > 0 && resumeMs < millis - 1000) {
+                    runCatching { player.seekTo(resumeMs.toInt()) }
+                    positionSec = resumeMs / 1000f
+                }
             }
             .onFailure { failure ->
                 playbackError = resources.getString(
@@ -433,6 +487,21 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
         }
     }
 
+    // A long song only writes the saved position every few seconds while it
+    // plays; pausing, seeking and leaving the screen cover the exact spot.
+    LaunchedEffect(playing, prepared) {
+        if (!prepared || !playing) return@LaunchedEffect
+        while (true) {
+            delay(POSITION_SAVE_MS)
+            if (settings.resumePosition) {
+                val ms = runCatching { player.currentPosition }.getOrDefault(0)
+                withContext(Dispatchers.IO) {
+                    runCatching { store.setLastPosition(songId, ms.toLong()) }
+                }
+            }
+        }
+    }
+
     val segmentIndex by remember(report) {
         derivedStateOf { report?.segmentIndexAt(positionSec.toDouble()) ?: -1 }
     }
@@ -445,6 +514,14 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             val millis = (seconds.coerceIn(0.0, durationSec.toDouble()) * 1000).toInt()
             player.seekTo(millis)
             positionSec = millis / 1000f
+            finished = false
+            if (settings.resumePosition) {
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        runCatching { store.setLastPosition(songId, millis.toLong()) }
+                    }
+                }
+            }
         }
     }
 
@@ -453,12 +530,21 @@ fun SongScreen(store: SongStore, songId: Long, onBack: () -> Unit) {
             if (playing) {
                 runCatching { player.pause() }
                 playing = false
+                if (settings.resumePosition) {
+                    val ms = runCatching { player.currentPosition }.getOrDefault(0)
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            runCatching { store.setLastPosition(songId, ms.toLong()) }
+                        }
+                    }
+                }
             } else {
                 // Starting from outside the loop would play nothing but the
                 // tail of it until the range came round again, so a start while
                 // a range is armed jumps to the range's beginning.
                 val from = loop?.let { resumePosition(positionSec.toDouble(), it) }
                 if (from != null) seekTo(from)
+                finished = false
                 // Pitch and speed have to be in place before the first sound
                 // comes out. Pushing them may start the player, which is
                 // exactly what is wanted here.
@@ -957,6 +1043,9 @@ private fun RemainingTime(endSec: Double, position: () -> Double) {
 
 /** How often the playhead is read from the player while it runs, in ms. */
 private const val POSITION_READ_MS = 33L
+
+/** How often the last playback position is saved to disk while playing, in ms. */
+private const val POSITION_SAVE_MS = 5_000L
 
 /** One row of the chord list, before it is given a background. */
 
