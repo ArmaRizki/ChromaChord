@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -1141,7 +1142,11 @@ private fun PlayerBar(
     }
 
     Surface(tonalElevation = 3.dp) {
-        Column {
+        // The bar runs edge to edge so its surface sits behind the gesture pill
+        // or three-button bar, but the controls stay above the system
+        // navigation: the play button is the primary target on this screen and
+        // must not share its bottom few dp with the home gesture.
+        Column(Modifier.navigationBarsPadding()) {
             SongTimeline(
                 position = shown,
                 duration = duration,
