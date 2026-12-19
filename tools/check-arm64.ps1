@@ -7,14 +7,14 @@
 #
 # Pakai:
 #   powershell -ExecutionPolicy Bypass -File tools\check-arm64.ps1
-#   powershell -ExecutionPolicy Bypass -File tools\check-arm64.ps1 -Apk dist\ChromaChord-1.1.8-release.apk -TimeoutSec 600
+#   powershell -ExecutionPolicy Bypass -File tools\check-arm64.ps1 -Apk dist\ChromaChord-1.1.9-release.apk -TimeoutSec 600
 #
 # Syarat: adb ada di PATH atau di %LOCALAPPDATA%\Android\Sdk\platform-tools,
 # ponsel tersambung dengan USB debugging aktif, dan berkas uji BELUM pernah
 # dianalisis (analisis yang tersimpan di cache tidak menjalankan model lagi).
 
 param(
-    [string]$Apk = "dist\ChromaChord-1.1.8-release.apk",
+    [string]$Apk = "dist\ChromaChord-1.1.9-release.apk",
     [int]$TimeoutSec = 420,
     [int]$IntervalSec = 3
 )

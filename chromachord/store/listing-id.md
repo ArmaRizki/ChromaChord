@@ -66,6 +66,11 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
+Versi 1.1.9
+• Seluruh tampilan aplikasi kini berbahasa Inggris, termasuk daftar lisensi
+• Hapus lagu di beranda dengan geser ke kiri atau tekan lama; ada konfirmasi dan berkas audio tidak ikut terhapus
+• Hapus cache analisis kini mengosongkan semua lagu dari pustaka
+
 Versi 1.1.8
 • Halaman Setelan kini layar penuh dengan tombol kembali, bukan panel pop-up
 • Isi setelan tetap sama: tema, layar tetap menyala, lanjutkan posisi, tampilan akor bawaan, dan hapus cache
