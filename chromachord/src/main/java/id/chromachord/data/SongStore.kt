@@ -14,7 +14,7 @@ data class Song(
     /** The persisted SAF URI. The audio itself is never copied. */
     val uri: String,
     val durationSec: Double,
-    /** Ready-made subtitle, e.g. `150 akor · C · G · Am · F`. */
+    /** Ready-made subtitle, e.g. `150 chords · C · G · Am · F`. */
     val preview: String?,
     /** Cached schema-v3 report, or null until the song is analysed. */
     val reportJson: String?,
@@ -25,8 +25,16 @@ data class Song(
     val analyzed: Boolean get() = reportJson != null
 }
 
-/** How much cached analysis the library holds, for the Settings sheet. */
-data class AnalysisCacheStats(val songCount: Int, val bytes: Long)
+/**
+ * What the Settings screen needs to describe the data row: how many songs
+ * are in the library (clearing removes every one of them), how many of those
+ * have a cached report, and roughly how big those reports are.
+ */
+data class AnalysisCacheStats(
+    val libraryCount: Int,
+    val cachedCount: Int,
+    val bytes: Long,
+)
 
 /**
  * The song library: a URI, a title and the cached analysis.
@@ -35,7 +43,7 @@ data class AnalysisCacheStats(val songCount: Int, val bytes: Long)
  * the persisted SAF permission keeps the URI readable after a reboot.
  */
 class SongStore(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "ChromaChord.db", null, 4) {
+    SQLiteOpenHelper(context.applicationContext, "ChromaChord.db", null, 5) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -56,11 +64,11 @@ class SongStore(context: Context) :
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Version 1 is the first schema; later versions migrate here.
-        if (oldVersion < 2) refreshPreviews(db)
         if (oldVersion < 3) dropFlattenedElevenths(db)
         if (oldVersion < 4) {
             db.execSQL("ALTER TABLE songs ADD COLUMN last_pos_ms INTEGER NOT NULL DEFAULT 0")
         }
+        if (oldVersion < 5) refreshPreviews(db)
     }
 
     /**
@@ -84,10 +92,11 @@ class SongStore(context: Context) :
     /**
      * Rebuild the library subtitle from the cached report.
      *
-     * v2 of the analysis dropped the bar grid, so a stored subtitle still reads
-     * "4/4 · 120 BPM · 150 birama" for a chart that no longer has bars. The
-     * segments are unchanged, so the text is rebuilt from the cache rather than
-     * forcing the user to re-analyse every song.
+     * v2 of the analysis dropped the bar grid, so a stored subtitle still read
+     * "4/4 · 120 BPM · 150 bars" for a chart that no longer has bars. v5 of the
+     * app switched previews from Indonesian to English ("150 chords · ...").
+     * The segments are unchanged, so the text is rebuilt from the cache rather
+     * than forcing the user to re-analyse every song.
      *
      * The database handle passed to `onUpgrade` is used directly: `writableDatabase`
      * would re-enter the helper while it is opening.
@@ -183,7 +192,7 @@ class SongStore(context: Context) :
      * Record a length without an analysis.
      *
      * Used when a file is refused for being too long: the row then reads
-     * "Belum dianalisis · 8:00" instead of "Siap dianalisis", which would
+     * "Not analyzed · 8:00" instead of "Ready to analyze", which would
      * promise something the device will never deliver.
      */
     fun setDuration(id: Long, durationSec: Double) {
@@ -208,38 +217,34 @@ class SongStore(context: Context) :
         writableDatabase.update("songs", values, "id = ?", arrayOf(id.toString()))
     }
 
-    /** How many songs have a cached report, and roughly how big all of them are. */
+    /**
+     * How many songs are in the library, how many have a cached report, and
+     * roughly how big all of those reports are.
+     */
     fun analysisCacheStats(): AnalysisCacheStats =
         readableDatabase.rawQuery(
             """
             SELECT COUNT(*),
-                   COALESCE(SUM(LENGTH(CAST(report_json AS BLOB))), 0)
+                   SUM(CASE WHEN report_json IS NOT NULL THEN 1 ELSE 0 END),
+                   COALESCE(SUM(CASE WHEN report_json IS NOT NULL
+                                     THEN LENGTH(CAST(report_json AS BLOB)) END), 0)
               FROM songs
-             WHERE report_json IS NOT NULL
             """.trimIndent(),
             null,
         ).use { cursor ->
             if (cursor.moveToFirst()) {
-                AnalysisCacheStats(cursor.getInt(0), cursor.getLong(1))
+                AnalysisCacheStats(cursor.getInt(0), cursor.getInt(1), cursor.getLong(2))
             } else {
-                AnalysisCacheStats(0, 0)
+                AnalysisCacheStats(0, 0, 0)
             }
         }
 
     /**
-     * Drop every cached report, keeping the library rows and their URIs.
-     *
-     * Saved positions go with the reports: they point at chord boundaries of
-     * the analysis that is being discarded.
+     * Remove every song from the library, along with its cached analysis and
+     * saved position. The audio files on the device are not touched.
      */
-    fun clearAllAnalyses() {
-        val values = ContentValues().apply {
-            putNull("report_json")
-            putNull("preview")
-            put("analyzed_at", 0)
-            put("last_pos_ms", 0)
-        }
-        writableDatabase.update("songs", values, null, null)
+    fun clearLibrary() {
+        writableDatabase.delete("songs", null, null)
     }
 
     /** Forget every saved playback position without touching the reports. */

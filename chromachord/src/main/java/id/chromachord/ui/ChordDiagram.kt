@@ -18,11 +18,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.chromachord.R
 import id.chromachord.analysis.Diagram
 import id.chromachord.analysis.Voicing
 
@@ -158,7 +160,7 @@ fun ChordDiagramStrip(
             if (voicings.isEmpty()) {
                 Box(Modifier.height(96.dp)) {
                     Text(
-                        "Tidak ada diagram",
+                        stringResource(R.string.no_diagram),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -176,7 +178,7 @@ fun ChordDiagramStrip(
         }
         if (capo > 0) {
             Text(
-                "Capo $capo",
+                stringResource(R.string.chord_capo, capo),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 2.dp),

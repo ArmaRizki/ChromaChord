@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -199,19 +200,26 @@ fun SettingsScreen(
             Text(
                 when {
                     stats == null -> stringResource(R.string.settings_cache_loading)
-                    stats!!.songCount == 0 -> stringResource(R.string.settings_cache_empty)
-                    else -> stringResource(
-                        R.string.settings_cache_summary,
-                        stats!!.songCount,
-                        formatBytes(stats!!.bytes),
-                    )
+                    stats!!.libraryCount == 0 -> stringResource(R.string.settings_cache_empty)
+                    stats!!.cachedCount == 0 -> stringResource(R.string.settings_cache_none)
+                    else -> {
+                        val count = stats!!.cachedCount
+                        pluralStringResource(
+                            R.plurals.settings_cache_summary,
+                            count,
+                            count,
+                            formatBytes(stats!!.bytes),
+                        )
+                    }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             OutlinedButton(
                 onClick = { confirmClear = true },
-                enabled = !clearing && (stats?.songCount ?: 0) > 0,
+                // Clearing removes every library row, cached or not, so one
+                // unanalysed song is still something to clear.
+                enabled = !clearing && (stats?.libraryCount ?: 0) > 0,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.settings_cache_clear))
@@ -250,14 +258,14 @@ fun SettingsScreen(
                         clearing = true
                         scope.launch {
                             stats = withContext(Dispatchers.IO) {
-                                store.clearAllAnalyses()
+                                store.clearLibrary()
                                 store.analysisCacheStats()
                             }
                             clearing = false
                         }
                     },
                 ) {
-                    Text(stringResource(R.string.action_delete))
+                    Text(stringResource(R.string.action_clear))
                 }
             },
             dismissButton = {

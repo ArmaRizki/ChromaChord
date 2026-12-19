@@ -22,10 +22,12 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import id.chromachord.R
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The three display controls, plus a way to redo the analysis. */
@@ -65,7 +67,11 @@ fun ArrangementSheet(
                     if (transpose == 0) {
                         stringResource(R.string.transpose_original)
                     } else {
-                        stringResource(R.string.transpose_semitones, transpose)
+                        pluralStringResource(
+                            R.plurals.transpose_semitones,
+                            abs(transpose),
+                            transpose,
+                        )
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,

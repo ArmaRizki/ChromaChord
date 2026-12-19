@@ -6,9 +6,18 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import androidx.annotation.StringRes
+import id.chromachord.R
 
-/** Thrown when a picked file cannot be turned into PCM. */
-class AudioDecodeException(message: String) : Exception(message)
+/**
+ * Thrown when a picked file cannot be turned into PCM.
+ *
+ * The message is a resource id, not a sentence: the decoder knows what went
+ * wrong but not the user's language, so the screen that shows the error picks
+ * the words.
+ */
+class AudioDecodeException(@param:StringRes val messageRes: Int) :
+    Exception("audio decode failed (string resource $messageRes)")
 
 /**
  * Thrown when a file is longer than this device can analyse in one pass.
@@ -58,7 +67,7 @@ object PcmDecoder {
         val extractor = MediaExtractor()
         try {
             val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
-                ?: throw AudioDecodeException("Berkas tidak bisa dibuka.")
+                ?: throw AudioDecodeException(R.string.error_decode_open)
             descriptor.use { extractor.setDataSource(it.fileDescriptor) }
 
             var trackIndex = -1
@@ -73,12 +82,12 @@ object PcmDecoder {
                 }
             }
             if (trackIndex < 0 || format == null) {
-                throw AudioDecodeException("Berkas ini tidak berisi audio.")
+                throw AudioDecodeException(R.string.error_decode_no_audio)
             }
             extractor.selectTrack(trackIndex)
 
             val mime = format.getString(MediaFormat.KEY_MIME)
-                ?: throw AudioDecodeException("Jenis audio tidak dikenali.")
+                ?: throw AudioDecodeException(R.string.error_decode_unknown_format)
             var sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             val durationUs =
@@ -109,7 +118,7 @@ object PcmDecoder {
                         val inputIndex = codec.dequeueInputBuffer(10_000)
                         if (inputIndex >= 0) {
                             val input = codec.getInputBuffer(inputIndex)
-                                ?: throw AudioDecodeException("Decoder tidak menyediakan buffer masukan.")
+                                ?: throw AudioDecodeException(R.string.error_decode_input)
                             val size = extractor.readSampleData(input, 0)
                             if (size < 0) {
                                 codec.queueInputBuffer(
@@ -149,7 +158,7 @@ object PcmDecoder {
                         else -> if (outputIndex >= 0) {
                             if (info.size > 0) {
                                 val buffer = codec.getOutputBuffer(outputIndex)
-                                    ?: throw AudioDecodeException("Decoder tidak menyediakan buffer keluaran.")
+                                    ?: throw AudioDecodeException(R.string.error_decode_output)
                                 buffer.position(info.offset)
                                 buffer.limit(info.offset + info.size)
                                 if (floatOutput) {
@@ -221,7 +230,7 @@ object PcmDecoder {
         }
 
         fun finish(): Pcm {
-            if (size == 0) throw AudioDecodeException("Audio tidak menghasilkan sampel.")
+            if (size == 0) throw AudioDecodeException(R.string.error_decode_no_samples)
             return Pcm(data, size, sampleRate, channels)
         }
 

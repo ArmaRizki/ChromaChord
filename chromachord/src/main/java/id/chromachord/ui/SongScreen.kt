@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -96,6 +97,7 @@ import id.chromachord.analysis.Report
 import id.chromachord.analysis.ReportEdit
 import id.chromachord.analysis.Segment
 import id.chromachord.analysis.deviceTotalRamBytes
+import id.chromachord.audio.AudioDecodeException
 import id.chromachord.audio.AudioTooLongException
 import id.chromachord.audio.PcmDecoder
 import id.chromachord.audio.PlaybackParams
@@ -294,7 +296,6 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
             // device's RAM, so the same file may be fine on another phone.
             val megabytes = String
                 .format(Locale.US, "%.1f", AudioBudget.BYTES_PER_SECOND / 1_000_000.0)
-                .replace('.', ',')
             val limit = formatTime(tooLong.limitSec.toDouble())
             error = if (tooLong.durationSec > 0) {
                 resources.getString(
@@ -324,6 +325,8 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
                 R.string.error_out_of_memory,
                 formatTime(maxSeconds.toDouble()),
             )
+        } catch (decode: AudioDecodeException) {
+            error = resources.getString(decode.messageRes)
         } catch (failure: Throwable) {
             error = failure.message ?: resources.getString(R.string.error_analysis_failed)
         } finally {
@@ -731,10 +734,12 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
                             overflow = TextOverflow.Ellipsis,
                         )
                         report?.let {
+                            val count = it.segments.count { segment -> segment.displayName != "N.C." }
                             Text(
-                                stringResource(
-                                    R.string.subtitle_chords_duration,
-                                    it.segments.count { segment -> segment.displayName != "N.C." },
+                                pluralStringResource(
+                                    R.plurals.subtitle_chords_duration,
+                                    count,
+                                    count,
                                     formatTime(it.durationSec),
                                 ),
                                 style = MaterialTheme.typography.bodySmall,

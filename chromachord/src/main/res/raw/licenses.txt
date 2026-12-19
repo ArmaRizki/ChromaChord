@@ -1,13 +1,12 @@
-ChromaChord — lisensi pihak ketiga
-============================
+ChromaChord — third-party licenses
+===================================
 
-ChromaChord tidak memuat kode, bobot model, string, atau merek Yamaha. Mesin akor
-di dalamnya adalah proyek lv-chordia (MIT) beserta tabel DSP librosa (ISC),
-dijalankan di atas ONNX Runtime (MIT).
+The chord engine is the lv-chordia project (MIT) together with librosa's DSP
+tables (ISC), running on top of ONNX Runtime (MIT).
 
 
-1. lv-chordia — model akor, kamus akor, dan tabel DSP
------------------------------------------------------
+1. lv-chordia — chord model, chord dictionary and DSP tables
+-------------------------------------------------------------
 https://github.com/openmirlab/lv-chordia
 
 MIT License
@@ -33,8 +32,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-2. librosa — tabel koefisien CQT (dsp/plan-*.bin)
--------------------------------------------------
+2. librosa — CQT coefficient tables (dsp/plan-*.bin)
+----------------------------------------------------
 https://librosa.org
 
 ISC License
@@ -54,7 +53,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-3. ONNX Runtime — pustaka inferensi (libonnxruntime.so)
+3. ONNX Runtime — inference library (libonnxruntime.so)
 -------------------------------------------------------
 https://github.com/microsoft/onnxruntime
 
@@ -81,9 +80,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-4. Komponen antarmuka
----------------------
-Aplikasi dibangun dengan Kotlin dan Jetpack Compose (AndroidX), keduanya
-berlisensi Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+4. UI components
+----------------
+The app is built with Kotlin and Jetpack Compose (AndroidX), both licensed
+under the Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
 
-Tidak ada audio yang diunggah. Seluruh analisis berjalan di perangkat ini.
+No audio is uploaded. All analysis runs on this device.

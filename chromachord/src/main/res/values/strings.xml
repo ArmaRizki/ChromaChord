@@ -2,21 +2,19 @@
 <!--
   Every user-visible string in the app.
 
-  Indonesian is the default locale, so this file is the source of truth. A
+  English is the default locale, so this file is the source of truth. A
   translation is a new values-xx/strings.xml, not a code change; that is the
   whole point of moving these out of the composables.
 
-  Strings that embed a value take positional arguments (%1$s, %1$d, %2$.0f) so a
+  Strings that embed a value take positional arguments (%1$s, %1$d) so a
   translator can move the value anywhere in the sentence without the call site
   changing. Chord names, timestamps and the `—` placeholder are data, not UI
   text, and stay in code.
 
-  PluralsCandidate is suppressed on the counted strings lint flags: Indonesian
-  has no plural inflection on a counted noun ("1 akor", "3 akor"), so a plurals
-  resource would hold one identical form. If a language that does inflect is
-  added, convert those to <plurals> at that point.
+  Counted nouns use <plurals> so singular and plural forms read correctly in
+  English.
 -->
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
 
     <string name="app_name">ChromaChord</string>
 
@@ -25,140 +23,162 @@
     <string name="placeholder_dash" translatable="false">—</string>
 
     <!-- Library screen -->
-    <string name="library_tagline">Chord chart dari audio</string>
-    <string name="action_add">Tambah</string>
-    <string name="action_close">Tutup</string>
-    <string name="action_pick_song">Pilih lagu</string>
-    <string name="action_back">Kembali</string>
-    <string name="action_retry">Coba lagi</string>
-    <string name="action_reanalyze">Analisis ulang</string>
-    <string name="untitled_song">Lagu</string>
+    <string name="library_tagline">Chord charts from audio</string>
+    <string name="action_add">Add</string>
+    <string name="action_close">Close</string>
+    <string name="action_pick_song">Pick a song</string>
+    <string name="action_back">Back</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_reanalyze">Analyze again</string>
+    <string name="untitled_song">Song</string>
 
-    <string name="empty_title">Belum ada lagu</string>
-    <string name="empty_body">Tambahkan berkas audio dari penyimpanan. Analisis berjalan di perangkat ini; tidak ada yang diunggah.</string>
-    <string name="preview_ready">Siap dianalisis</string>
-    <string name="preview_unanalysed">Belum dianalisis · %1$s</string>
+    <string name="empty_title">No songs yet</string>
+    <string name="empty_body">Add an audio file from storage. Analysis runs on this device; nothing is uploaded.</string>
+    <string name="preview_ready">Ready to analyze</string>
+    <string name="preview_unanalysed">Not analyzed · %1$s</string>
+    <string name="delete_song_title">Delete song?</string>
+    <string name="delete_song_message">Remove “%1$s” from the library? The audio file on your device is not deleted.</string>
 
-    <string name="licenses_title">Lisensi</string>
-    <string name="licenses_unreadable">Teks lisensi tidak dapat dibaca.</string>
+    <string name="licenses_title">Licenses</string>
+    <string name="licenses_unreadable">The license text could not be read.</string>
 
     <!-- Content descriptions: read by TalkBack, never drawn. -->
-    <string name="cd_licenses">Lisensi</string>
-    <string name="cd_settings">Setelan</string>
-    <string name="cd_back">Kembali</string>
-    <string name="cd_display">Tampilan</string>
-    <string name="cd_play">Putar</string>
-    <string name="cd_pause">Jeda</string>
-    <string name="cd_timeline">Posisi lagu</string>
-    <string name="cd_speed">Kecepatan putar</string>
-    <string name="cd_loop_start">Pasang loop</string>
-    <string name="cd_loop_clear">Matikan loop</string>
-    <string name="cd_loop_cancel">Batalkan pilihan loop</string>
-    <string name="cd_delete_song">Hapus %1$s</string>
+    <string name="cd_licenses">Licenses</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_display">Display</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_timeline">Song position</string>
+    <string name="cd_speed">Playback speed</string>
+    <string name="cd_loop_start">Set loop</string>
+    <string name="cd_loop_clear">Clear loop</string>
+    <string name="cd_loop_cancel">Cancel loop selection</string>
+    <string name="cd_delete_song">Delete %1$s</string>
 
     <!-- Song screen -->
-    <string name="subtitle_chords_duration" tools:ignore="PluralsCandidate">%1$d akor · %2$s</string>
-    <string name="chord_of_total" tools:ignore="PluralsCandidate">Akor %1$d dari %2$d · %3$s–%4$s</string>
-    <string name="chord_duration" tools:ignore="PluralsCandidate">%1$s dtk</string>
-    <string name="nearest_estimate">Perkiraan terdekat dari %1$s</string>
-    <string name="remaining_seconds" tools:ignore="PluralsCandidate">sisa %1$s dtk</string>
-    <string name="manual_edit">Diedit manual</string>
+    <plurals name="subtitle_chords_duration">
+        <item quantity="one">%1$d chord · %2$s</item>
+        <item quantity="other">%1$d chords · %2$s</item>
+    </plurals>
+    <string name="chord_of_total">Chord %1$d of %2$d · %3$s–%4$s</string>
+    <string name="chord_duration">%1$s s</string>
+    <string name="nearest_estimate">Closest match to %1$s</string>
+    <string name="remaining_seconds">%1$s s left</string>
+    <string name="manual_edit">Edited manually</string>
 
     <!-- Chord editing: change, split and merge -->
-    <string name="action_edit_chord">Ubah akor</string>
-    <string name="edit_title">Ubah akor</string>
-    <string name="edit_root">Nada dasar</string>
-    <string name="edit_type">Jenis akor</string>
+    <string name="action_edit_chord">Edit chord</string>
+    <string name="edit_title">Edit chord</string>
+    <string name="edit_root">Root note</string>
+    <string name="edit_type">Chord type</string>
     <string name="edit_bass">Bass</string>
-    <string name="edit_bass_none">Tanpa bass</string>
+    <string name="edit_bass_none">No bass</string>
     <string name="edit_nc">N.C.</string>
-    <string name="edit_split">Tambah akor di posisi pemutar</string>
-    <string name="edit_split_hint">Pemutar dipotong di posisinya sekarang; kalau terlalu dekat ujung, potongan diambil di tengah.</string>
-    <string name="edit_merge">Gabung ke akor sebelumnya</string>
-    <string name="action_save">Simpan</string>
-    <string name="action_cancel">Batal</string>
-    <string name="action_delete">Hapus</string>
-    <string name="action_apply">Pakai</string>
-    <string name="reanalyze_edits_title">Analisis ulang?</string>
-    <string name="reanalyze_edits_message">Suntingan akor akan hilang dan diganti hasil mesin.</string>
-    <string name="action_continue">Lanjutkan</string>
-    <string name="cd_edit_chord">Ubah akor ini</string>
-    <string name="cd_seek_chord">Pindah ke awal akor ini</string>
-    <string name="cd_pick_chord">Pilih akor ini untuk loop</string>
-    <string name="cd_add_chord">Tambah akor</string>
-    <string name="error_playback">Audio tidak bisa diputar: %1$s</string>
-    <string name="error_playback_start">Pemutaran tidak bisa dimulai.</string>
-    <string name="pitch_unsupported">Nada audio tidak bisa diubah di perangkat ini. Nama akor tetap mengikuti transpose.</string>
-    <string name="speed_unsupported">Kecepatan audio tidak bisa diubah di perangkat ini.</string>
+    <string name="edit_split">Add chord at playhead</string>
+    <string name="edit_split_hint">The chord is split at the current playhead position; if it is too close to an edge, the split is placed at the midpoint.</string>
+    <string name="edit_merge">Merge into previous chord</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_apply">Apply</string>
+    <string name="reanalyze_edits_title">Analyze again?</string>
+    <string name="reanalyze_edits_message">Your chord edits will be lost and replaced by the analysis result.</string>
+    <string name="action_continue">Continue</string>
+    <string name="cd_edit_chord">Edit this chord</string>
+    <string name="cd_seek_chord">Jump to the start of this chord</string>
+    <string name="cd_pick_chord">Pick this chord for the loop</string>
+    <string name="cd_add_chord">Add chord</string>
+    <string name="error_playback">Could not play audio: %1$s</string>
+    <string name="error_playback_start">Playback could not start.</string>
+    <string name="pitch_unsupported">Audio pitch cannot be changed on this device. Chord names still follow transpose.</string>
+    <string name="speed_unsupported">Audio speed cannot be changed on this device.</string>
 
     <!-- Loop and speed -->
     <string name="speed_multiplier" translatable="false">%1$s×</string>
-    <string name="speed_custom">Kecepatan khusus…</string>
-    <string name="speed_custom_title">Kecepatan khusus</string>
-    <string name="speed_custom_hint">Geser untuk memilih antara 0,25× dan 2×. Nada tidak berubah.</string>
-    <string name="loop_pick_start">Ketuk akor tempat loop mulai.</string>
-    <string name="loop_pick_end">Ketuk akor terakhir. Loop mulai dari %1$s.</string>
+    <string name="speed_custom">Custom speed…</string>
+    <string name="speed_custom_title">Custom speed</string>
+    <string name="speed_custom_hint">Slide to choose between 0.25× and 2×. Pitch does not change.</string>
+    <string name="loop_pick_start">Tap the chord where the loop starts.</string>
+    <string name="loop_pick_end">Tap the last chord. Loop starts at %1$s.</string>
 
     <!-- Analysis -->
-    <string name="analyzing_title">Menganalisis audio…</string>
-    <string name="analyzing_elapsed" tools:ignore="PluralsCandidate">%1$d detik</string>
-    <string name="analyzing_body">Model berjalan di perangkat ini. Lagu lima menit bisa butuh sekitar satu menit di ponsel.</string>
-    <string name="error_title">Tidak bisa menganalisis</string>
-    <string name="error_song_missing">Lagu tidak ditemukan.</string>
-    <string name="error_cache_corrupt">Cache analisis rusak. Jalankan analisis ulang.</string>
-    <string name="error_analysis_failed">Analisis gagal.</string>
-    <string name="error_out_of_memory">Memori tidak cukup untuk lagu ini. Tutup aplikasi lain lalu coba lagi, atau potong berkasnya dulu. Batas di perangkat ini %1$s.</string>
-    <string name="error_too_long_known">Berkas ini %1$s panjangnya, sedangkan batas di perangkat ini %2$s. Analisis memakai sekitar %3$s MB memori untuk setiap detik audio, jadi berkas yang lebih panjang akan dimatikan sistem. Potong dulu berkasnya, lalu tambahkan lagi.</string>
-    <string name="error_too_long_unknown">Berkas ini lebih panjang dari batas di perangkat ini, %1$s. Analisis memakai sekitar %2$s MB memori untuk setiap detik audio, jadi berkas yang lebih panjang akan dimatikan sistem. Potong dulu berkasnya, lalu tambahkan lagi.</string>
+    <string name="analyzing_title">Analyzing audio…</string>
+    <string name="analyzing_elapsed">%1$d s</string>
+    <string name="analyzing_body">The model runs on this device. A five-minute song can take about a minute on a phone.</string>
+    <string name="error_title">Could not analyze</string>
+    <string name="error_song_missing">Song not found.</string>
+    <string name="error_cache_corrupt">The analysis cache is corrupt. Run analysis again.</string>
+    <string name="error_analysis_failed">Analysis failed.</string>
+    <string name="error_decode_open">The file could not be opened.</string>
+    <string name="error_decode_no_audio">This file contains no audio.</string>
+    <string name="error_decode_unknown_format">The audio format is not recognized.</string>
+    <string name="error_decode_input">The decoder could not read this file.</string>
+    <string name="error_decode_output">The decoder could not produce audio from this file.</string>
+    <string name="error_decode_no_samples">The audio produced no samples.</string>
+    <string name="error_out_of_memory">Not enough memory for this song. Close other apps and try again, or trim the file first. The limit on this device is %1$s.</string>
+    <string name="error_too_long_known">This file is %1$s long, while the limit on this device is %2$s. Analysis uses about %3$s MB of memory per second of audio, so longer files are killed by the system. Trim the file first, then add it again.</string>
+    <string name="error_too_long_unknown">This file is longer than the limit on this device, %1$s. Analysis uses about %2$s MB of memory per second of audio, so longer files are killed by the system. Trim the file first, then add it again.</string>
 
     <!-- Display sheet: transpose, capo, simplification -->
-    <string name="sheet_title">Tampilan</string>
+    <string name="sheet_title">Display</string>
     <string name="label_transpose">Transpose</string>
-    <string name="transpose_original">Nada asli</string>
-    <string name="transpose_semitones" tools:ignore="PluralsCandidate">%1$d semitone</string>
-    <string name="transpose_hint">Nada audio dan nama akor ikut berubah.</string>
+    <string name="transpose_original">Original key</string>
+    <plurals name="transpose_semitones">
+        <item quantity="one">%1$d semitone</item>
+        <item quantity="other">%1$d semitones</item>
+    </plurals>
+    <string name="transpose_hint">Audio pitch and chord names both change.</string>
     <string name="label_capo">Capo</string>
-    <string name="capo_none">Tanpa</string>
-    <string name="capo_hint">Nama akor turun sebanyak capo; audio tidak berubah. Bentuk jari digambar untuk nada yang tertulis.</string>
-    <string name="simplify_title">Akor sederhana</string>
-    <string name="simplify_subtitle">Semua akor jadi mayor atau minor</string>
-    <string name="onbass_title">Bass slash</string>
-    <string name="onbass_subtitle">Tampilkan bass, mis. C/E</string>
+    <string name="capo_none">None</string>
+    <string name="capo_hint">Chord names drop by the capo; audio does not change. Fingering shapes are drawn for the written key.</string>
+    <string name="simplify_title">Simplified chords</string>
+    <string name="simplify_subtitle">Every chord becomes major or minor</string>
+    <string name="onbass_title">Slash bass</string>
+    <string name="onbass_subtitle">Show bass, e.g. C/E</string>
 
-    <!-- Settings sheet -->
-    <string name="settings_title">Setelan</string>
+    <!-- Settings screen -->
+    <string name="settings_title">Settings</string>
 
-    <string name="settings_theme_title">Tema</string>
-    <string name="theme_system">Ikuti sistem</string>
-    <string name="theme_light">Terang</string>
-    <string name="theme_dark">Gelap</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="theme_amoled">AMOLED</string>
-    <string name="theme_hint">AMOLED memakai latar hitam pekat dan selalu gelap.</string>
+    <string name="theme_hint">AMOLED uses true black surfaces and is always dark.</string>
 
-    <string name="settings_keep_awake_title">Layar tetap menyala</string>
-    <string name="keep_awake_song">Selama layar lagu terbuka</string>
-    <string name="keep_awake_playing">Hanya saat memutar</string>
-    <string name="keep_awake_off">Tidak</string>
-    <string name="keep_awake_hint_song">Termasuk saat analisis berjalan.</string>
-    <string name="keep_awake_hint_playing">Layar boleh meredup saat dijeda.</string>
-    <string name="keep_awake_hint_off">Layar mengikuti pengaturan perangkat.</string>
+    <string name="settings_keep_awake_title">Keep screen on</string>
+    <string name="keep_awake_song">While on song screen</string>
+    <string name="keep_awake_playing">Only while playing</string>
+    <string name="keep_awake_off">Off</string>
+    <string name="keep_awake_hint_song">Includes while analysis is running.</string>
+    <string name="keep_awake_hint_playing">The screen may dim while paused.</string>
+    <string name="keep_awake_hint_off">Screen follows the device settings.</string>
 
-    <string name="settings_resume_title">Lanjutkan posisi terakhir</string>
-    <string name="settings_resume_subtitle">Saat lagu dibuka lagi, pemutar mulai dari posisi terakhir.</string>
+    <string name="settings_resume_title">Resume last position</string>
+    <string name="settings_resume_subtitle">When a song is reopened, playback starts from where it last stopped.</string>
 
-    <string name="settings_defaults_title">Tampilan akor bawaan</string>
+    <string name="settings_defaults_title">Default chord display</string>
 
     <string name="settings_data_title">Data</string>
-    <string name="settings_cache_title">Cache analisis</string>
-    <string name="settings_cache_empty">Belum ada lagu yang dianalisis</string>
-    <string name="settings_cache_summary" tools:ignore="PluralsCandidate">%1$d lagu dianalisis · sekitar %2$s</string>
-    <string name="settings_cache_loading">Menghitung…</string>
-    <string name="settings_cache_clear">Hapus cache analisis</string>
-    <string name="settings_cache_clear_title">Hapus cache analisis?</string>
-    <string name="settings_cache_clear_message">Semua hasil analisis dan posisi terakhir akan dihapus. Lagu tetap ada di pustaka dan perlu dianalisis ulang saat dibuka.</string>
+    <string name="settings_cache_title">Analysis cache</string>
+    <string name="settings_cache_empty">No songs in the library</string>
+    <string name="settings_cache_none">No analysis cached</string>
+    <plurals name="settings_cache_summary">
+        <item quantity="one">%1$d song analyzed · about %2$s</item>
+        <item quantity="other">%1$d songs analyzed · about %2$s</item>
+    </plurals>
+    <string name="settings_cache_loading">Calculating…</string>
+    <string name="settings_cache_clear">Clear analysis cache</string>
+    <string name="settings_cache_clear_title">Clear analysis cache?</string>
+    <string name="settings_cache_clear_message">All songs will be removed from the library, along with their analysis results and saved positions. Audio files on your device are not deleted.</string>
 
-    <string name="settings_about_title">Tentang</string>
-    <string name="settings_version">Versi %1$s</string>
-    <string name="settings_offline_note">Berjalan sepenuhnya di perangkat ini. Tanpa koneksi internet, tanpa unggah audio.</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_offline_note">Runs entirely on this device. No internet connection, no audio uploads.</string>
+
+    <string name="no_diagram">No diagram</string>
+    <string name="chord_capo">Capo %1$d</string>
 
 </resources>

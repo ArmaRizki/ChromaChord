@@ -120,7 +120,8 @@ data class Report(
             .take(4)
             .joinToString(" · ")
         val count = segments.count { it.displayName != "N.C." }
-        return listOf("$count akor", chords).filter { it.isNotBlank() }.joinToString(" · ")
+        val noun = if (count == 1) "chord" else "chords"
+        return listOf("$count $noun", chords).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
     companion object {

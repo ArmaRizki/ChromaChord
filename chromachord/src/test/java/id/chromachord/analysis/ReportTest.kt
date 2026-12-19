@@ -108,7 +108,7 @@ class ReportTest {
 
     @Test
     fun `the preview names the chord count and four chords`() {
-        assertEquals("150 akor · C · G · Am/C · F", fixtureReport().preview())
+        assertEquals("150 chords · C · G · Am/C · F", fixtureReport().preview())
     }
 
     @Test

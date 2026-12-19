@@ -6,7 +6,9 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +23,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,9 +39,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,6 +81,8 @@ fun LibraryScreen(
     var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    // The song a swipe or long-press asked to remove, while the dialog is open.
+    var pendingDelete by remember { mutableStateOf<Song?>(null) }
 
     LaunchedEffect(refreshKey) {
         songs = withContext(Dispatchers.IO) { store.list() }
@@ -145,29 +155,100 @@ fun LibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(songs, key = { it.id }) { song ->
-                        SongCard(
+                        SongRow(
                             song = song,
                             onOpen = { onOpen(song.id) },
-                            onDelete = {
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { store.delete(song.id) }
-                                    refreshKey++
-                                }
-                            },
+                            onRequestDelete = { pendingDelete = song },
                         )
                     }
                 }
             }
         }
     }
+
+    pendingDelete?.let { song ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.delete_song_title)) },
+            text = { Text(stringResource(R.string.delete_song_message, song.title)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDelete = null
+                        scope.launch {
+                            withContext(Dispatchers.IO) { store.delete(song.id) }
+                            refreshKey++
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
 }
 
+/**
+ * A library row that reveals a delete background when swiped left and asks
+ * before anything is removed. Long-press opens the same confirmation, for
+ * anyone who does not swipe. The card springs back while the dialog decides.
+ */
 @Composable
-private fun SongCard(song: Song, onOpen: () -> Unit, onDelete: () -> Unit) {
+private fun SongRow(song: Song, onOpen: () -> Unit, onRequestDelete: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val dismissState = rememberSwipeToDismissBoxState(
+        positionalThreshold = { distance -> distance * 0.35f },
+    )
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        onDismiss = { direction ->
+            if (direction == SwipeToDismissBoxValue.EndToStart) {
+                onRequestDelete()
+            }
+            // Put the row back at once: the dialog, not the gesture, decides
+            // whether the song actually goes.
+            scope.launch { dismissState.reset() }
+        },
+        backgroundContent = {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        MaterialTheme.colorScheme.errorContainer,
+                        RoundedCornerShape(12.dp),
+                    )
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        },
+    ) {
+        SongCard(song = song, onOpen = onOpen, onLongPress = onRequestDelete)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SongCard(song: Song, onOpen: () -> Unit, onLongPress: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpen),
+            .combinedClickable(
+                onClick = onOpen,
+                onLongClick = onLongPress,
+                onLongClickLabel = stringResource(R.string.cd_delete_song, song.title),
+            ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
@@ -175,7 +256,7 @@ private fun SongCard(song: Song, onOpen: () -> Unit, onDelete: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -196,13 +277,6 @@ private fun SongCard(song: Song, onOpen: () -> Unit, onDelete: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.cd_delete_song, song.title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
