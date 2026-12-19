@@ -123,7 +123,7 @@ short description (64 of 80), full description (1936 of 4000) and the 500-charac
 release notes, all in Indonesian because that is the app's only locale.
 
 It is written from measured behaviour, not aspiration: the duration limits in it
-are the per-RAM numbers from the "Batas durasi" section of
+are the per-RAM numbers from the "Duration limits" section of
 [`../README.md`](../README.md), the transpose and capo ranges match
 `ArrangementSheet.kt`, and the privacy paragraph rests on the release APK having
 no `INTERNET` permission. If any of those change, the listing has to change with

@@ -1,147 +1,147 @@
 # ChromaChord
 
-Chord chart dari audio, seluruhnya di perangkat. Repo ini berisi dua bagian utama:
+Chord charts from audio, fully on-device. This repo has two main parts:
 
-| Path | Isi |
+| Path | Contents |
 | --- | --- |
-| `chromachord/` | aplikasi Android: Kotlin + Jetpack Compose, package `id.chromachord` |
-| `chordcore/` | mesin akor: workspace Rust (CQT, ONNX, Viterbi, voicing gitar) |
-| `docs/chord-detection/` | SPEC dan catatan desain mesin akor |
+| `chromachord/` | Android app: Kotlin + Jetpack Compose, package `id.chromachord` |
+| `chordcore/` | chord engine: Rust workspace (CQT, ONNX, Viterbi, guitar voicing) |
+| `docs/chord-detection/` | engine SPEC and design notes |
 
-Mesin akornya [`openmirlab/lv-chordia`](https://github.com/openmirlab/lv-chordia)
-(MIT) beserta tabel DSP librosa (ISC), dijalankan di atas ONNX Runtime (MIT).
-Semua aset mesin diambil apa adanya dari rilis terbuka itu, dan tidak ada bobot
-atau kode dari sumber lain yang ikut dikirim.
+The chord engine is [`openmirlab/lv-chordia`](https://github.com/openmirlab/lv-chordia)
+(MIT) together with librosa's DSP tables (ISC), running on top of ONNX Runtime
+(MIT). All engine assets are taken as-is from that open release, and no weights
+or code from other sources are shipped with it.
 
-## Nama dan ikon
+## Name and icon
 
-Aplikasi bernama **ChromaChord**, package `id.chromachord`. Nama dan package
-sebelumnya (`Akord`, `id.akord`) sudah tidak dipakai: karena package berubah,
-Android memperlakukannya sebagai aplikasi lain, jadi versi lama harus dicopot
-manual.
+The app is called **ChromaChord**, package `id.chromachord`. The previous name
+and package (`Akord`, `id.akord`) are no longer used: because the package
+changed, Android treats it as a different app, so the old version has to be
+uninstalled manually.
 
-Ikon launcher adalah wordmark dari `ChromaChordLogo.jpg`, diraster ke kelima
-kerapatan `mipmap-*` sebagai adaptive icon. Sumber dan cara membuat ulangnya ada
-di [`chromachord/design/`](chromachord/design/).
+The launcher icon is the wordmark from `ChromaChordLogo.jpg`, rasterised into
+all five `mipmap-*` densities as an adaptive icon. The source and rebuild steps
+are in [`chromachord/design/`](chromachord/design/).
 
-## Isi aplikasi
+## App features
 
-Ada, sesuai kebutuhan:
+Included, as needed:
 
-- analisis akor dari berkas audio pilihan pengguna (SAF), tanpa unggah
-- kartu akor besar + daftar akor berisi waktu mulai dan durasi, playhead saat diputar
-- loop rentang beberapa akor dan kecepatan putar dari menu, atau kecepatan khusus 0,25×–2×, tanpa mengubah nada
-- diagram akor gitar (voicing dicari saat runtime, bukan dibundel)
-- transpose −6..+6 yang ikut menggeser nada audio, capo 0..7 yang ikut menggeser nama akor, penyederhanaan akor, akor on-bass
-- pustaka lagu yang pernah dianalisis
+- chord analysis from a user-picked audio file (SAF), with no upload
+- large chord card + chord list with start times and durations, playhead during playback
+- range loop across chords and playback speed from the menu, or custom speed 0.25×–2×, without changing pitch
+- guitar chord diagrams (voicings searched at runtime, not bundled)
+- transpose −6..+6 which also shifts audio pitch, capo 0..7 which shifts chord names, chord simplification, on-bass chords
+- library of songs previously analyzed
 
-Deteksi birama, tempo, dan ketukan **tidak ada**, dan itu disengaja: satu-satunya
-sinyal ritmis yang dimiliki mesin adalah kapan akor berganti, dan dari situ
-meter 4/4 tidak bisa dibedakan dari 3/4. Tampilannya sekarang hanya kartu akor
-dan daftar segmen akor apa adanya. Alasannya di
+Bar, tempo, and beat detection is **not** included, deliberately: the only
+rhythmic signal the engine has is when chords change, and from that, 4/4 time
+cannot be distinguished from 3/4. The UI now shows only chord cards and the
+raw chord-segment list. The reasoning is in
 [`chordcore/README.md`](chordcore/README.md#why-there-is-no-beat-grid).
 
-Ada satu batasan yang disengaja: durasi lagu dibatasi menurut RAM perangkat
-(≈3,5 menit di ponsel 2 GB, ≈14 menit di 8 GB), karena inferensi memuat seluruh
-lagu sekaligus. Aplikasi menolak berkas yang terlalu panjang dengan pesan yang
-menyebut batasnya, alih-alih dibunuh sistem. Rincian dan angkanya di
-[`chromachord/README.md`](chromachord/README.md#batas-durasi).
+There is one deliberate limitation: song duration is capped by device RAM
+(≈3.5 minutes on a 2 GB phone, ≈14 minutes on 8 GB), because inference loads
+the whole song at once. The app refuses files that are too long with a message
+stating the limit, instead of being killed by the system. Details and numbers
+are in [`chromachord/README.md`](chromachord/README.md#duration-limits).
 
-Tidak ada, dan memang dihapus: koneksi instrumen (BLE/USB/network MIDI), ekspor
-PDF, rekaman, diagram keyboard, lagu demo, penjelajah MediaStore
-(Playlist/Artis/Album/Genre).
+Not included, and deliberately removed: instrument connections
+(BLE/USB/network MIDI), PDF export, recording, keyboard diagrams, demo songs,
+MediaStore browser (Playlists/Artists/Albums/Genres).
 
 ## Build
 
-Native library dulu, lalu Gradle. Dari `chordcore/`:
+Native libraries first, then Gradle. From `chordcore/`:
 
 ```powershell
 $env:ANDROID_NDK_HOME = "$env:LOCALAPPDATA\Android\Sdk\ndk\28.2.13676358"
 cargo ndk -t arm64-v8a -t x86_64 -o ..\chromachord\src\main\jniLibs build --release -p ct-jni
 ```
 
-Dari root repo:
+From the repo root:
 
 ```powershell
 .\gradlew.bat :chromachord:assembleDebug
 ```
 
-Butuh JDK 21 (dipatok di `gradle.properties`), Android SDK 36, dan NDK
-28.2.13676358. Detail ABI, penandatanganan rilis, dan aset model ada di
-[`chromachord/README.md`](chromachord/README.md); pipeline mesin, pengukuran, dan keputusan
-desain ada di [`chordcore/README.md`](chordcore/README.md).
+Requires JDK 21 (pinned in `gradle.properties`), Android SDK 36, and NDK
+28.2.13676358. ABI details, release signing, and model assets are in
+[`chromachord/README.md`](chromachord/README.md); engine pipeline,
+measurements, and design decisions are in [`chordcore/README.md`](chordcore/README.md).
 
-## Artefak siap pasang
+## Installable artifacts
 
-`dist/` berisi hasil build terakhir (tidak di-commit):
+`dist/` holds the latest build outputs (not committed):
 
-| Berkas | Ukuran | Untuk |
+| File | Size | For |
 | --- | --- | --- |
-| `ChromaChord-1.1.9-release.apk` | 26,4 MB | dipasang di ponsel (arm64), bertanda tangan |
-| `ChromaChord-1.1.9-release.aab` | 27,2 MB | unggah ke Play Store |
-| `mapping-1.1.9/mapping.txt` | 25,3 MB | deobfuscation crash report rilis |
+| `ChromaChord-1.1.9-release.apk` | 26.4 MB | sideload on phone (arm64), signed |
+| `ChromaChord-1.1.9-release.aab` | 27.2 MB | upload to Play Store |
+| `mapping-1.1.9/mapping.txt` | 25.3 MB | deobfuscation for release crash reports |
 
-Versi rilis ditandatangani `chromachord-upload.jks` di root repo. Kunci itu
-harus dicadangkan; lihat bagian penandatanganan di
-[`chromachord/README.md`](chromachord/README.md#menandatangani-rilis).
+Release builds are signed with `chromachord-upload.jks` at the repo root. That
+key must be backed up; see the signing section in
+[`chromachord/README.md`](chromachord/README.md#signing-releases).
 
-## Materi Play Store
+## Play Store material
 
-[`chromachord/store/`](chromachord/store/) berisi semua yang diminta Play
-Console:
+[`chromachord/store/`](chromachord/store/) holds everything Play Console asks
+for:
 
-| Berkas | Isi |
+| File | Contents |
 | --- | --- |
-| `play-icon-512.png` | ikon toko 512 × 512 |
-| `play-feature-graphic-1024x500.png` | feature graphic 1024 × 500 |
-| `screenshots/*.png` | 5 tangkapan layar 1200 × 2400 |
-| `privacy-policy.md` | kebijakan privasi (perlu di-hosting) |
-| `data-safety.md` | jawaban Data safety + App content |
+| `play-icon-512.png` | 512 × 512 store icon |
+| `play-feature-graphic-1024x500.png` | 1024 × 500 feature graphic |
+| `screenshots/*.png` | 5 phone screenshots at 1200 × 2400 |
+| `privacy-policy.md` | privacy policy (needs hosting) |
+| `data-safety.md` | Data safety + App content answers |
 
-APK rilis tidak punya izin `INTERNET`, jadi kebijakan privasinya bisa menyatakan
-tanpa ragu bahwa tidak ada data yang dikumpulkan.
+The release APK has no `INTERNET` permission, so the privacy policy can state
+without reservation that no data is collected.
 
-## Tes
+## Tests
 
 ```powershell
-.\gradlew.bat :chromachord:testDebugUnitTest    # 42 tes Kotlin, tanpa perangkat
-cd chordcore; cargo test --workspace      # 117 tes Rust
+.\gradlew.bat :chromachord:testDebugUnitTest    # 42 Kotlin tests, no device
+cd chordcore; cargo test --workspace      # 117 Rust tests
 ```
 
-## Versi kontrol
+## Version control
 
-Repo ini di-`git init` pada `main`. Yang dilacak adalah source, biner native,
-model, fixture, docs, dan materi Play Store — sekitar 325 berkas, 95 MB, dengan
-`libonnxruntime.so` x86_64 (42,9 MB) sebagai berkas terbesar.
+This repo was `git init`ed on `main`. Tracked are source, native binaries,
+models, fixtures, docs, and Play Store material — about 325 files, 95 MB, with
+`libonnxruntime.so` x86_64 (42.9 MB) as the largest file.
 
-Yang **tidak** dilacak, karena bisa dibuat ulang atau memang rahasia:
+Not tracked, because they can be rebuilt or are secret:
 
-| Path | Alasan |
+| Path | Reason |
 | --- | --- |
-| `dist/` | APK/AAB hasil build |
-| `build/`, `target/`, `.gradle/` | keluaran build |
-| `keystore.properties`, `*.jks` | kunci tanda tangan |
-| `chordcore/runtime/` | ONNX Runtime untuk CLI desktop, diunduh |
-| `chordcore/fixtures/*.wav`, `*.json` | audio sintetis dan keluaran analisisnya |
+| `dist/` | built APK/AAB artifacts |
+| `build/`, `target/`, `.gradle/` | build outputs |
+| `keystore.properties`, `*.jks` | signing keys |
+| `chordcore/runtime/` | ONNX Runtime for the desktop CLI, downloaded |
+| `chordcore/fixtures/*.wav`, `*.json` | synthetic audio and its analysis output |
 
-Fixture yang dikecualikan itu dibuat dengan `cargo run -p ct-cli --example
-synth`; `cargo test --workspace` tidak membutuhkannya, jadi clone baru tetap
-bisa menjalankan 117 tes Rust. Satu pengecualian: `fixtures/song-300s.json`
-ikut di-commit (32 KB) karena `ReportTest` di sisi Kotlin mem-parse-nya sebagai
-kontrak JSON, dan tes itu harus jalan di clone baru tanpa model ONNX.
+Those excluded fixtures are made with `cargo run -p ct-cli --example synth`;
+`cargo test --workspace` does not need them, so a fresh clone can still run the
+117 Rust tests. One exception: `fixtures/song-300s.json` is committed (32 KB)
+because the Kotlin `ReportTest` parses it as a JSON contract, and that test has
+to run in a fresh clone without the ONNX model.
 
-Dua commit pertama: `75bbabc` menyimpan keadaan 1.0.0 apa adanya, dan `8594a71`
-memindahkan seluruh teks antarmuka ke `strings.xml`. Teksnya tidak berubah, jadi
-keduanya bisa dipakai sebagai titik balik.
+The first two commits: `75bbabc` saves the 1.0.0 state as-is, and `8594a71`
+moves all UI text into `strings.xml`. The text did not change, so both can be
+used as rollback points.
 
-APK yang dibangun mencatat commit asalnya di
-`META-INF/version-control-info.textproto`; itulah cara memastikan biner di
-`dist/` berasal dari revisi yang dimaksud. Artefak di `dist/` sekarang dibangun
-dari `830bfff`.
+A built APK records its source commit in
+`META-INF/version-control-info.textproto`; that is how binaries in `dist/` are
+verified to come from the intended revision. The artifacts in `dist/` are
+currently built from `830bfff`.
 
-## Lisensi pihak ketiga
+## Third-party licenses
 
-Model akor, kamus akor, dan tabel DSP berasal dari rilis MIT/ISC di atas. Teks
-lengkap notice-nya ada di
-[`chordcore/THIRD_PARTY_NOTICES.md`](chordcore/THIRD_PARTY_NOTICES.md) dan ikut
-dikirim di dalam APK (`chromachord/src/main/res/raw/licenses.txt`).
+The chord model, chord dictionary, and DSP tables come from the MIT/ISC
+releases above. The full notices are in
+[`chordcore/THIRD_PARTY_NOTICES.md`](chordcore/THIRD_PARTY_NOTICES.md) and ship
+inside the APK (`chromachord/src/main/res/raw/licenses.txt`).

@@ -1,70 +1,72 @@
-# Serah-terima desain deteksi chord
+# Chord detection design handoff
 
-Folder ini adalah paket dokumen untuk diserahkan ke AI coding agent (atau engineer)
-supaya mereka bisa mengimplementasikan deteksi chord tanpa perlu melihat APK,
-binary, atau percakapan sebelumnya.
+This folder is a document bundle for handing to an AI coding agent (or engineer)
+so they can implement chord detection without needing to see the APK, binaries,
+or earlier conversations.
 
-## Isi
+## Contents
 
-| Berkas | Untuk siapa | Isi |
+| File | Audience | Contents |
 |---|---|---|
-| `SPEC-chord-detection.md` | agent | spesifikasi lengkap: pipeline, parameter, kontrak, test |
-| `AGENT-BRIEF.md` | agent | instruksi kerja: aturan, urutan milestone, definition of done |
-| `EVAL.md` | siapa pun yang mengubah mesin | cara mengukur akurasi, korpus, dan hasil 1.1.6 |
-| `schemas/analysis-result.schema.json` | agent + kode | kontrak JSON keluaran |
-| `README.md` | Anda | berkas ini |
+| `SPEC-chord-detection.md` | agent | full specification: pipeline, parameters, contract, tests |
+| `AGENT-BRIEF.md` | agent | working instructions: rules, milestone order, definition of done |
+| `EVAL.md` | anyone changing the engine | how to measure accuracy, corpus, and 1.1.6 results |
+| `schemas/analysis-result.schema.json` | agent + code | output JSON contract |
+| `README.md` | you | this file |
 
-## Tiga cara menyerahkan
+## Three ways to hand it over
 
-### A. Repo yang sama (paling andal)
+### A. Same repo (most reliable)
 
-Agent diberi akses ke folder proyek. Cukup satu instruksi:
+The agent is given access to the project folder. One instruction is enough:
 
-> Baca `docs/chord-detection/AGENT-BRIEF.md` lalu kerjakan. Ikuti
-> `docs/chord-detection/SPEC-chord-detection.md`. Mulai dari Milestone 1,
-> berhenti dan laporkan sebelum lanjut ke Milestone 3.
+> Read `docs/chord-detection/AGENT-BRIEF.md` and do the work. Follow
+> `docs/chord-detection/SPEC-chord-detection.md`. Start at Milestone 1,
+> stop and report before moving on to Milestone 3.
 
-Agent akan membaca sendiri berkas yang dirujuk. Ini yang paling sedikit
-kehilangan konteks.
+The agent reads the referenced files itself. This loses the least context.
 
-### B. Unggah tiga berkas
+### B. Upload three files
 
-Lampirkan `SPEC-chord-detection.md`, `AGENT-BRIEF.md`, dan
-`schemas/analysis-result.schema.json`. Jangan hanya mengunggah SPEC: brief berisi
-aturan kerja dan definition of done yang mencegah agent "berkreasi" di luar lingkup.
+Attach `SPEC-chord-detection.md`, `AGENT-BRIEF.md`, and
+`schemas/analysis-result.schema.json`. Do not upload only the SPEC: the brief
+holds the working rules and definition of done that keep the agent from
+"getting creative" outside scope.
 
-### C. Tempel di chat
+### C. Paste in chat
 
-Tempel isi `AGENT-BRIEF.md` lebih dulu, lalu SPEC. Urutannya penting: agent perlu
-tahu cara bekerja sebelum tahu detail teknis. Skema JSON bisa diringkas sebagai
-tabel bila tidak bisa dilampirkan.
+Paste the contents of `AGENT-BRIEF.md` first, then the SPEC. Order matters: the
+agent needs to know how to work before the technical details. The JSON schema
+can be summarized as a table if it cannot be attached.
 
-## Kenapa format ini, bukan satu dokumen panjang
+## Why this format, not one long document
 
-1. **Satu berkas masuk.** Agent butuh satu pintu: "baca ini dulu". Dokumen yang
-   saling merujuk tanpa entry point membuat agent menebak urutan baca.
-2. **Kontrak eksplisit.** Skema JSON + antarmuka Kotlin menghapus ambiguitas
-   "bentuk hasilnya seperti apa".
-3. **Label bukti.** `[V]` / `[I]` / `[R]` mencegah agent menyamakan dugaan dengan
-   fakta — masalah paling umum saat menyerahkan hasil reverse engineering.
-4. **Definition of done + milestone.** Agent berhenti di batas yang jelas, bukan
-   menulis 8.000 baris lalu menyerahkan sesuatu yang tidak bisa dijalankan.
-5. **Angka, bukan narasi.** "Bobot fase `[1,1000,10,10]`" bisa diimplementasikan;
-   "model memihak ketukan kuat" tidak.
+1. **One entry file.** The agent needs one door: "read this first". Documents
+   that cross-reference each other without an entry point make the agent guess
+   the reading order.
+2. **Explicit contract.** The JSON schema + Kotlin interface remove ambiguity
+   about "what the result looks like".
+3. **Evidence labels.** `[V]` / `[I]` / `[R]` keep the agent from equating
+   guesses with facts — the most common problem when handing over reverse
+   engineering results.
+4. **Definition of done + milestones.** The agent stops at clear boundaries
+   instead of writing 8,000 lines and handing over something that cannot run.
+5. **Numbers, not narrative.** "Phase weights `[1,1000,10,10]`" can be
+   implemented; "the model favors strong beats" cannot.
 
-## Yang perlu Anda putuskan sebelum mulai
+## What you need to decide before starting
 
-| Keputusan | Default di SPEC | Kapan diubah |
+| Decision | Default in SPEC | When to change |
 |---|---|---|
-| Jalur implementasi | 6A (template matching, tanpa model) | ubah ke 6B bila sudah punya dataset berlabel |
-| Runtime model | ONNX Runtime Android | TFLite bila tim sudah memakainya |
-| Bahasa | Kotlin (proyek ini) | — |
-| Cakupan awal | Milestone 1–2 saja | — |
+| Implementation path | 6A (template matching, no model) | switch to 6B if a labeled dataset is available |
+| Model runtime | ONNX Runtime for Android | TFLite if the team already uses it |
+| Language | Kotlin (this project) | — |
+| Initial scope | Milestones 1–2 only | — |
 
-## Yang **tidak** ada di paket ini
+## What is **not** in this bundle
 
-- Bobot model milik pihak ketiga (tidak boleh didistribusikan).
-- Kode dari APK.
-- Dataset audio berlabel.
+- Third-party model weights (must not be redistributed).
+- Code from the APK.
+- Labeled audio dataset.
 
-Kekosongan itu disengaja dan sudah diakomodasi oleh jalur 6A.
+That absence is deliberate and is already accommodated by path 6A.

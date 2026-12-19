@@ -83,7 +83,7 @@ batas durasi kalau sering terjadi).
 
 ## 5. Catat hasilnya
 
-Isi tabel ini di [`README.md`](README.md), bagian "Yang belum ada", lalu hapus
+Isi tabel ini di [`README.md`](README.md), bagian "What is not here yet", lalu hapus
 baris itu:
 
 | Ponsel | Android | RAM | Analisis 5 menit | Puncak PSS | Catatan |
