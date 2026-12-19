@@ -3,10 +3,14 @@
 Chord charts from audio, fully on-device. Pick a song through the system file
 picker, wait for analysis, then follow the chords on the player screen: a large
 chord card with a guitar diagram, a chord list with start times and durations,
-transpose and capo, per-range loop, and playback speed controls.
+transpose and capo, per-range loop, and playback speed controls. A microphone
+tuner with Chromatic and Guitar modes lives on its own screen from the library
+top bar.
 
 Not included, and deliberately so: instrument connections, PDF export,
-recording, demo songs, or a MediaStore browser. The chord engine lives in
+recording, demo songs, or a MediaStore browser. The tuner listens only while
+its screen is open, keeps one in-memory buffer for pitch detection, and never
+saves audio or uses the network. The chord engine lives in
 [`../chordcore`](../chordcore) (Rust + lv-chordia, MIT), and this app only
 reaches it through `ct-jni`.
 
@@ -203,9 +207,9 @@ enough for `minSdk 30`, and re-signing would drop the
 
 | File | Contents |
 | --- | --- |
-| `dist/ChromaChord-1.1.9-release.apk` | 26.4 MB, arm64-v8a only, signed |
-| `dist/ChromaChord-1.1.9-release.aab` | 27.2 MB, for Play Store |
-| `dist/mapping-1.1.9/mapping.txt` | 25.3 MB, deobfuscation map for R8 crash reports |
+| `dist/ChromaChord-1.2.0-release.apk` | 26.4 MB, arm64-v8a only, signed |
+| `dist/ChromaChord-1.2.0-release.aab` | 27.2 MB, for Play Store |
+| `dist/mapping-1.2.0/mapping.txt` | 26.2 MB, deobfuscation map for R8 crash reports |
 
 `mapping.txt` must be uploaded with every AAB; without it, release stack
 traces contain only obfuscated class names. Maps are stored per version in
@@ -282,6 +286,28 @@ use `assembleRelease -PallAbis` (it has a real x86_64 `libonnxruntime.so`).
 What ships to Play Store is still the arm64-only build, and verification has to
 be on a physical ARM phone: see [`CHECKLIST-arm64.md`](CHECKLIST-arm64.md) and
 [`../tools/check-arm64.ps1`](../tools/check-arm64.ps1).
+
+## Tuner
+
+The tuner is a pure-Kotlin monophonic pitch detector in `audio/PitchDetector.kt`
+plus an `AudioRecord` worker in `audio/TunerEngine.kt`; it does not touch the
+Rust chord engine or its model, and adds no Gradle dependencies.
+
+- **Permission**: `RECORD_AUDIO` is declared in the manifest and requested only
+  from the Tuner screen. The explanation card says what the microphone is used
+  for before the system dialog appears; a permanent denial shows an
+  `Open settings` button. There is still no `INTERNET` permission.
+- **Modes**: Chromatic (55–1760 Hz) and Guitar (60–1400 Hz) chips on the Tuner
+  screen. The mode narrows the YIN search range; note names stay chromatic.
+- **Detection**: 4096 PCM16 samples at 44.1 kHz are decimated by two, then a
+  YIN cumulative mean normalized difference function (threshold 0.15, confidence
+  ≥ 0.70, parabolic interpolation) finds the fundamental. A4 is fixed at
+  440 Hz; `TunerNotes` maps frequency to the nearest equal-tempered MIDI note
+  and a signed cents offset in −50..+50, with ±5 cents counted as in tune.
+- **Lifecycle**: one rolling in-memory buffer is overwritten as audio arrives.
+  Leaving the screen, backgrounding the app, or rotating away stops the
+  `AudioRecord` read and the worker releases the microphone; nothing is written
+  to disk, the database, or the network.
 
 ## Playback and transpose
 
@@ -411,14 +437,16 @@ Counted nouns use `<plurals>` (`subtitle_chords_duration`,
 .\gradlew.bat :chromachord:testDebugUnitTest
 ```
 
-77 tests, no device: JSON contract against the Rust fixture
+93 tests, no device: JSON contract against the Rust fixture
 (`../chordcore/fixtures/song-300s.json`), report edits (replace, split, merge,
 and display-pitch to analysis-pitch conversion), naming of 36 chord types,
 time and speed formatting (including custom speed), duration limits, loop-range
-arithmetic (range from two chords, wrapping, entry point), and the rule for
-when pitch and speed may be sent to the player (`PlaybackParams`). Tests use
-the real `org.json`, because Android's `org.json` is a stub that throws on the
-JVM.
+arithmetic (range from two chords, wrapping, entry point), the rule for when
+pitch and speed may be sent to the player (`PlaybackParams`), and the tuner
+(synthetic tones for open guitar strings and chromatic extremes, detuned cents,
+harmonic-rich signals, silence/noise rejection, note mapping, and display
+formatting). Tests use the real `org.json`, because Android's `org.json` is a
+stub that throws on the JVM.
 
 ## Third-party licenses
 
@@ -431,6 +459,8 @@ APK, not just in the repo. See also
 ## What is not here yet
 
 - Song key and structure detection (intro/verse/chorus).
+- Tuner extras: A4 calibration, strobe mode, reference tone, alternate
+  temperaments, and presets beyond Chromatic and Guitar.
 - Loop range and speed are not saved with the song; both are set per playback
   session.
 - On-device measurements on a physical ARM phone (the x86_64 emulator has been

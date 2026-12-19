@@ -126,9 +126,9 @@ It is written from measured behaviour, not aspiration: the duration limits in it
 are the per-RAM numbers from the "Duration limits" section of
 [`../README.md`](../README.md), the transpose and capo ranges match
 `ArrangementSheet.kt`, and the privacy paragraph rests on the release APK having
-no `INTERNET` permission. If any of those change, the listing has to change with
-them — a store description is a promise, and Play removes listings that do not
-keep it.
+no `INTERNET` permission and using `RECORD_AUDIO` only ephemerally for the
+tuner. If any of those change, the listing has to change with them — a store
+description is a promise, and Play removes listings that do not keep it.
 
 ## Hosting the privacy policy
 

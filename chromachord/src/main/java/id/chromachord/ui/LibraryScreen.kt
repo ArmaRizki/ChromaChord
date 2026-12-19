@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +76,7 @@ fun LibraryScreen(
     store: SongStore,
     onOpen: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenTuner: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -124,6 +126,12 @@ fun LibraryScreen(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
                 actions = {
+                    IconButton(onClick = onOpenTuner) {
+                        Icon(
+                            painterResource(R.drawable.ic_tuner_mic),
+                            contentDescription = stringResource(R.string.cd_tuner),
+                        )
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.cd_settings))
                     }

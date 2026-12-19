@@ -34,6 +34,9 @@ Included, as needed:
 - guitar chord diagrams (voicings searched at runtime, not bundled)
 - transpose −6..+6 which also shifts audio pitch, capo 0..7 which shifts chord names, chord simplification, on-bass chords
 - library of songs previously analyzed
+- chromatic and guitar microphone tuner: nearest note, frequency, cents gauge,
+  and an in-tune indicator; microphone audio is processed in memory and never
+  recorded or uploaded
 
 Bar, tempo, and beat detection is **not** included, deliberately: the only
 rhythmic signal the engine has is when chords change, and from that, 4/4 time
@@ -77,9 +80,9 @@ measurements, and design decisions are in [`chordcore/README.md`](chordcore/READ
 
 | File | Size | For |
 | --- | --- | --- |
-| `ChromaChord-1.1.9-release.apk` | 26.4 MB | sideload on phone (arm64), signed |
-| `ChromaChord-1.1.9-release.aab` | 27.2 MB | upload to Play Store |
-| `mapping-1.1.9/mapping.txt` | 25.3 MB | deobfuscation for release crash reports |
+| `ChromaChord-1.2.0-release.apk` | 26.4 MB | sideload on phone (arm64), signed |
+| `ChromaChord-1.2.0-release.aab` | 27.2 MB | upload to Play Store |
+| `mapping-1.2.0/mapping.txt` | 26.2 MB | deobfuscation for release crash reports |
 
 Release builds are signed with `chromachord-upload.jks` at the repo root. That
 key must be backed up; see the signing section in
@@ -98,13 +101,14 @@ for:
 | `privacy-policy.md` | privacy policy (needs hosting) |
 | `data-safety.md` | Data safety + App content answers |
 
-The release APK has no `INTERNET` permission, so the privacy policy can state
-without reservation that no data is collected.
+The release APK has no `INTERNET` permission; its only runtime permission is
+`RECORD_AUDIO` for the tuner, so the privacy policy can state without
+reservation that no data is collected.
 
 ## Tests
 
 ```powershell
-.\gradlew.bat :chromachord:testDebugUnitTest    # 42 Kotlin tests, no device
+.\gradlew.bat :chromachord:testDebugUnitTest    # 93 Kotlin tests, no device
 cd chordcore; cargo test --workspace      # 117 Rust tests
 ```
 
@@ -137,7 +141,7 @@ used as rollback points.
 A built APK records its source commit in
 `META-INF/version-control-info.textproto`; that is how binaries in `dist/` are
 verified to come from the intended revision. The artifacts in `dist/` are
-currently built from `830bfff`.
+currently built from the commit tagged `v1.2.0`.
 
 ## Third-party licenses
 

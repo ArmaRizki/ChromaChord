@@ -1,15 +1,15 @@
 # Formulir Play Console: Data safety dan App content
 
 Jawaban di bawah ini diturunkan dari kode, bukan dari asumsi. Yang menjadi dasar
-utama: **APK rilis tidak punya izin `INTERNET`** — satu-satunya izin yang
-dideklarasikan adalah izin internal AGP untuk broadcast receiver. Tanpa izin
-internet, aplikasi secara teknis tidak bisa mengirim data ke mana pun.
+utama: **APK rilis tidak punya izin `INTERNET`**. Izin yang dideklarasikan hanya
+`RECORD_AUDIO` untuk tuner, ditambah izin internal AGP untuk broadcast receiver.
+Tanpa izin internet, aplikasi secara teknis tidak bisa mengirim data ke mana pun.
 
 Periksa ulang kapan saja dengan:
 
 ```powershell
 $bt = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\aapt2.exe"
-& $bt dump permissions dist\ChromaChord-1.1.9-release.apk
+& $bt dump permissions dist\ChromaChord-1.2.0-release.apk
 ```
 
 ## Data safety
@@ -27,9 +27,14 @@ Kalau nanti muncul pertanyaan lanjutan, ini alasan singkatnya:
 
 - **Lokasi, kontak, SMS, kalender, kesehatan, keuangan** — tidak ada kode yang
   menyentuhnya, dan tidak ada izin yang diminta.
+- **Audio mikrofon (tuner)** — izin `RECORD_AUDIO` hanya aktif saat layar Tuner
+  terbuka. Sampel diproses sementara di memori perangkat untuk menghitung nada,
+  ditimpa terus-menerus, dan tidak pernah direkam, disimpan, atau dikirim. Ini
+  pemrosesan episodik di perangkat, jadi bukan "collection" atau "sharing"
+  menurut definisi Play.
 - **Berkas audio** — dibaca lewat SAF hanya saat pengguna memilih lagu, didekode
   di memori, tidak pernah disalin atau dikirim. Karena tidak meninggalkan
-  perangkat, ini bukan "collection" menurut definisi Play.
+  perangkat, ini juga bukan "collection" menurut definisi Play.
 - **Riwayat aplikasi** — basis data lokal berisi judul, URI, durasi, dan hasil
   analisis. Tidak dikirim, tidak dibagikan.
 - **Pengenal perangkat** — tidak dibaca; tidak ada SDK iklan atau analitik.
@@ -78,8 +83,8 @@ sosial.
 ### Target audience
 
 **13 tahun ke atas.** Aplikasi tidak dirancang untuk anak-anak: antarmuka
-berbahasa Indonesia dengan istilah musik (transpose, capo, akor), dan tidak ada
-konten yang khusus menarik minat anak.
+berbahasa Inggris dengan istilah musik (transpose, capo, chord, tuner), dan tidak
+ada konten yang khusus menarik minat anak.
 
 Konsekuensinya, bagian **"Designed for Families"** tidak dicentang, dan komitmen
 Play Families Policy tidak diperlukan.

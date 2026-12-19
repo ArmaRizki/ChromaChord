@@ -178,6 +178,34 @@
     <string name="settings_version">Version %1$s</string>
     <string name="settings_offline_note">Runs entirely on this device. No internet connection, no audio uploads.</string>
 
+    <!-- Tuner -->
+    <string name="tuner_title">Tuner</string>
+    <string name="cd_tuner">Tuner</string>
+    <string name="tuner_instrument_chromatic">Chromatic</string>
+    <string name="tuner_instrument_guitar">Guitar</string>
+    <string name="tuner_listening">Listening</string>
+    <string name="tuner_status_waiting">Waiting for a note…</string>
+    <string name="tuner_status_in_tune">In tune</string>
+    <string name="tuner_status_tune_up">Tune up</string>
+    <string name="tuner_status_tune_down">Tune down</string>
+    <string name="tuner_status_error">Microphone unavailable</string>
+    <string name="tuner_reference" translatable="false">A4 = 440 Hz</string>
+    <string name="tuner_frequency">%1$s Hz</string>
+    <plurals name="tuner_cents">
+        <item quantity="one">%1$s cent</item>
+        <item quantity="other">%1$s cents</item>
+    </plurals>
+    <string name="tuner_hint">Play one note at a time. Hold it near the microphone.</string>
+    <string name="tuner_error_mic">The microphone could not be started. Close other apps using it and try again.</string>
+    <string name="tuner_permission_title">Tune your instrument</string>
+    <string name="tuner_permission_body">ChromaChord uses the microphone to listen to your instrument. Audio is processed on this device and is never recorded or uploaded.</string>
+    <string name="tuner_permission_allow">Allow microphone</string>
+    <string name="tuner_permission_later">You can change this later in system settings.</string>
+    <string name="tuner_permission_denied">Microphone access is needed to use the tuner.</string>
+    <string name="tuner_permission_blocked_title">Microphone access is off</string>
+    <string name="tuner_permission_blocked_body">Allow microphone access for ChromaChord in Android settings to use the tuner. Audio is processed on this device and is never recorded or uploaded.</string>
+    <string name="tuner_permission_open_settings">Open settings</string>
+
     <string name="no_diagram">No diagram</string>
     <string name="chord_capo">Capo %1$d</string>
 

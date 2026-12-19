@@ -41,14 +41,21 @@ SESUAIKAN DENGAN CARA ANDA BERMAIN
 • Pilihan menampilkan bass slash seperti C/E.
 • Mode akor sederhana: semua akor disederhanakan jadi mayor atau minor.
 
+TUNER KROMATIK & GITAR
+• Tuner mikrofon dengan dua mode: Chromatic dan Guitar.
+• Tampilkan nada terdekat, frekuensi dalam Hz, simpangan cents, jarum pengukur, dan penanda In tune saat nada pas.
+• Mikrofon hanya aktif selama layar Tuner terbuka. Audio diproses di perangkat dan tidak pernah direkam atau diunggah.
+
 CARA PAKAI
 1. Ketuk Tambah, lalu pilih berkas audio dari penyimpanan.
 2. Tunggu analisis selesai. Lagu lima menit biasanya butuh sekitar satu menit.
 3. Buka lagunya, lalu putar dan ikuti akor yang tersorot.
+4. Untuk menyetel instrumen, ketuk ikon mikrofon di beranda, izinkan mikrofon, lalu mainkan satu nada.
 
 PRIVASI
 • Audio tidak diunggah dan tidak disalin ke dalam aplikasi; berkas tetap di tempatnya.
 • Aplikasi ini tidak punya izin internet, jadi tidak ada data yang bisa keluar.
+• Izin mikrofon hanya dipakai tuner saat layarnya terbuka; audio tidak pernah direkam atau disimpan.
 • Tanpa iklan, tanpa pelacakan, tanpa akun.
 
 YANG PERLU DIKETAHUI
@@ -57,7 +64,8 @@ YANG PERLU DIKETAHUI
 • Panjang berkas dibatasi memori perangkat: sekitar 3,5 menit di ponsel 2 GB, 7 menit di 4 GB, 10,5 menit di 6 GB, dan 14 menit di 8 GB.
 • Butuh Android 11 ke atas. Model berjalan di perangkat, jadi ponsel kelas bawah terasa lebih lambat.
 • Belum ada deteksi kunci lagu maupun struktur lagu (intro, reff).
-• Antarmuka berbahasa Indonesia.
+• Tuner paling akurat untuk satu nada pada satu waktu; akor atau suara berisik bisa membuat bacaan tidak stabil.
+• Antarmuka berbahasa Inggris.
 
 LISENSI
 Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pustaka librosa (ISC). Teks lisensi lengkap ada di dalam aplikasi, lewat Setelan lalu Tentang.
@@ -66,6 +74,11 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ```
+Versi 1.2.0
+• Tuner kromatik dan gitar lewat ikon mikrofon di beranda, dengan izin mikrofon
+• Layar Tuner menampilkan nada, frekuensi, simpangan cents, jarum pengukur, dan status In tune
+• Mikrofon hanya aktif saat layar Tuner terbuka; audio diproses di perangkat dan tidak direkam
+
 Versi 1.1.9
 • Seluruh tampilan aplikasi kini berbahasa Inggris, termasuk daftar lisensi
 • Hapus lagu di beranda dengan geser ke kiri atau tekan lama; ada konfirmasi dan berkas audio tidak ikut terhapus

@@ -1,17 +1,19 @@
 # Kebijakan Privasi ChromaChord
 
-Terakhir diperbarui: 14 Desember 2026
+Terakhir diperbarui: 19 Desember 2026
 
-ChromaChord adalah aplikasi Android yang mengenali akor dari berkas audio dan
-menampilkannya sebagai bagan akor. Kebijakan ini menjelaskan data apa yang
-disentuh aplikasi, dan yang lebih penting, apa yang **tidak** disentuhnya.
+ChromaChord adalah aplikasi Android yang mengenali akor dari berkas audio,
+menampilkannya sebagai bagan akor, dan menyediakan tuner mikrofon untuk
+instrumen. Kebijakan ini menjelaskan data apa yang disentuh aplikasi, dan yang
+lebih penting, apa yang **tidak** disentuhnya.
 
 ## Ringkasan
 
 **ChromaChord tidak mengumpulkan data apa pun.** Aplikasi ini tidak memiliki izin
 internet, sehingga secara teknis tidak dapat mengirim apa pun ke mana pun. Tidak
 ada akun, tidak ada pendaftaran, tidak ada iklan, tidak ada analitik, dan tidak
-ada pelaporan crash.
+ada pelaporan crash. Izin mikrofon hanya dipakai oleh tuner dan audionya tidak
+pernah direkam atau disimpan.
 
 ## Data yang tidak dikumpulkan
 
@@ -40,9 +42,21 @@ Access Framework). Yang terjadi setelahnya:
 Berkas aslinya tetap di tempat Anda menyimpannya, dan aplikasi hanya memegang
 rujukan ke lokasinya.
 
-Aplikasi meminta **satu izin** saja, yaitu izin per-berkas yang Anda berikan
-sendiri saat memilih lagu. Aplikasi tidak meminta izin penyimpanan, mikrofon,
-kamera, atau lokasi.
+## Mikrofon dan tuner
+
+Izin mikrofon (`RECORD_AUDIO`) hanya diminta saat Anda membuka layar Tuner dan
+menekan tombol **Allow microphone**. Selama izin diberikan:
+
+1. Mikrofon hanya aktif **selama layar Tuner terbuka di depan**.
+2. Sampel audio diproses di memori perangkat untuk menghitung nada terdekat.
+3. Sampel lama ditimpa oleh sampel baru di satu penyangga memori; audio tidak
+   pernah ditulis ke berkas, basis data, atau jaringan.
+4. Menutup layar Tuner atau memindahkan aplikasi ke latar belakang langsung
+   menghentikan mikrofon.
+
+Selain izin per-berkas yang Anda berikan sendiri lewat pemilih berkas dan izin
+mikrofon untuk Tuner, aplikasi tidak meminta izin penyimpanan, kamera, atau
+lokasi, dan tetap tidak memiliki izin internet.
 
 ## Data yang disimpan di perangkat
 
@@ -72,10 +86,11 @@ data Anda.
 
 Anda memegang kendali penuh:
 
-- **Hapus satu lagu**: ketuk ikon tempat sampah di baris lagu pada layar
-  pustaka. Baris itu beserta hasil analisisnya langsung terhapus.
-- **Hapus semuanya**: buka Setelan Android → Aplikasi → ChromaChord → Penyimpanan
-  → Hapus data. Seluruh basis data terhapus.
+- **Hapus satu lagu**: geser baris lagu ke kiri atau tekan lama baris itu di
+  layar pustaka, lalu konfirmasi. Baris itu beserta hasil analisisnya terhapus.
+- **Hapus semua lagu**: buka Setelan di aplikasi lalu pilih **Clear analysis
+  cache**, atau buka Setelan Android → Aplikasi → ChromaChord → Penyimpanan →
+  Hapus data. Seluruh basis data terhapus.
 - **Copot pemasangan**: semua data aplikasi ikut terhapus.
 
 Karena tidak ada data yang dikirim ke server, tidak ada yang perlu dihapus di

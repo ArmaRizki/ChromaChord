@@ -2,6 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
+      Microphone: used only by the tuner screen while it is open. The audio
+      stream stays in memory for pitch detection and is never recorded or
+      uploaded; the app still has no INTERNET permission. A device without a
+      microphone can still install ChromaChord and use chord charts.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!--
       extractNativeLibs is on so libonnxruntime.so lands in the app's native
       library directory. The engine loads it by bare name at run time (the ort
       `load-dynamic` feature), which only resolves when the file is extracted.

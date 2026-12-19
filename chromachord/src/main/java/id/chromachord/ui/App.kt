@@ -12,11 +12,11 @@ import androidx.compose.ui.platform.LocalContext
 import id.chromachord.data.SongStore
 
 /**
- * Three screens, no navigation library: the library, one song, and settings.
+ * Four screens, no navigation library: the library, one song, settings, and
+ * the microphone tuner.
  *
- * `songId == 0` is the library. The id and the settings flag survive
- * configuration changes, so rotating the phone does not throw away a running
- * analysis.
+ * `songId == 0` is the library. The id and the flags survive configuration
+ * changes, so rotating the phone does not throw away a running analysis.
  */
 @Composable
 fun ChromaChordApp(settings: SettingsState) {
@@ -24,8 +24,14 @@ fun ChromaChordApp(settings: SettingsState) {
     val store = remember { SongStore(context) }
     var songId by rememberSaveable { mutableLongStateOf(0L) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showTuner by rememberSaveable { mutableStateOf(false) }
 
     when {
+        showTuner -> {
+            BackHandler { showTuner = false }
+            TunerScreen(onBack = { showTuner = false })
+        }
+
         showSettings -> {
             BackHandler { showSettings = false }
             SettingsScreen(
@@ -39,6 +45,7 @@ fun ChromaChordApp(settings: SettingsState) {
             store = store,
             onOpen = { songId = it },
             onOpenSettings = { showSettings = true },
+            onOpenTuner = { showTuner = true },
         )
 
         else -> {
