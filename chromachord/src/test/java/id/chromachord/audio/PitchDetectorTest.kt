@@ -40,11 +40,11 @@ class PitchDetectorTest {
         return out
     }
 
-    private fun detect(frequencyHz: Double, instrument: TunerInstrument = TunerInstrument.CHROMATIC): NoteReading? {
+    private fun detect(frequencyHz: Double): NoteReading? {
         val pitch = detector.detect(
             tone(frequencyHz),
-            instrument.minFrequencyHz,
-            instrument.maxFrequencyHz,
+            TunerNotes.MIN_FREQUENCY_HZ,
+            TunerNotes.MAX_FREQUENCY_HZ,
         ) ?: return null
         return TunerNotes.fromPitch(pitch)
     }
@@ -60,7 +60,7 @@ class PitchDetectorTest {
             Triple("E", 4, 329.6276),
         )
         for ((name, octave, expectedHz) in strings) {
-            val note = detect(expectedHz, TunerInstrument.GUITAR)
+            val note = detect(expectedHz)
             assertNotNull("$name$octave was not detected", note)
             note!!
             assertTrue(
@@ -75,8 +75,8 @@ class PitchDetectorTest {
     fun a4IsDetectedWithinTwoCents() {
         val pitch = detector.detect(
             tone(440.0),
-            TunerInstrument.CHROMATIC.minFrequencyHz,
-            TunerInstrument.CHROMATIC.maxFrequencyHz,
+            TunerNotes.MIN_FREQUENCY_HZ,
+            TunerNotes.MAX_FREQUENCY_HZ,
         )
         assertNotNull(pitch)
         assertTrue(abs(centsBetween(pitch!!.frequencyHz, 440.0)) <= 2.0)
@@ -101,8 +101,8 @@ class PitchDetectorTest {
         val expectedHz = 196.0
         val pitch = detector.detect(
             tone(expectedHz, harmonics = listOf(1 to 1.0, 2 to 0.5, 3 to 0.25, 4 to 0.15)),
-            TunerInstrument.GUITAR.minFrequencyHz,
-            TunerInstrument.GUITAR.maxFrequencyHz,
+            TunerNotes.MIN_FREQUENCY_HZ,
+            TunerNotes.MAX_FREQUENCY_HZ,
         )
         assertNotNull(pitch)
         val note = TunerNotes.fromPitch(pitch!!)
@@ -112,12 +112,12 @@ class PitchDetectorTest {
 
     @Test
     fun chromaticRangeCoversLowAndHighNotes() {
-        val low = detect(55.0, TunerInstrument.CHROMATIC)
+        val low = detect(55.0)
         assertNotNull("A1 was not detected", low)
         assertTrue(low!!.noteName == "A" && low.octave == 1)
         assertTrue(abs(low.cents) <= 8.0)
 
-        val high = detect(1760.0, TunerInstrument.CHROMATIC)
+        val high = detect(1760.0)
         assertNotNull("A6 was not detected", high)
         assertTrue(high!!.noteName == "A" && high.octave == 6)
         assertTrue(abs(high.cents) <= 8.0)

@@ -161,7 +161,10 @@
 
     <string name="settings_defaults_title">Default chord display</string>
     <string name="settings_tuner_title">Tuner</string>
-    <string name="settings_tuner_hint">Sets the pitch range the microphone tuner listens to.</string>
+    <string name="settings_tuner_hint">Reference pitch for the chromatic tuner. Concert pitch is A4 = 440 Hz.</string>
+    <string name="settings_tuner_reset">Reset to 440 Hz</string>
+    <string name="settings_tuner_a4_min" translatable="false">400 Hz</string>
+    <string name="settings_tuner_a4_max" translatable="false">480 Hz</string>
 
     <string name="settings_data_title">Data</string>
     <string name="settings_cache_title">Analysis cache</string>
@@ -183,8 +186,7 @@
     <!-- Tuner -->
     <string name="tuner_title">Tuner</string>
     <string name="cd_tuner">Tuner</string>
-    <string name="tuner_instrument_chromatic">Chromatic</string>
-    <string name="tuner_instrument_guitar">Guitar</string>
+    <string name="tuner_a4_reference" translatable="false">A4 = %1$d Hz</string>
     <string name="tuner_listening">Listening</string>
     <string name="tuner_status_waiting">Waiting for a note…</string>
     <string name="tuner_status_in_tune">In tune</string>
@@ -192,10 +194,7 @@
     <string name="tuner_status_tune_down">Tune down</string>
     <string name="tuner_status_error">Microphone unavailable</string>
     <string name="tuner_note_placeholder" translatable="false">—</string>
-    <string name="tuner_signal">Signal</string>
-    <string name="tuner_level">Level</string>
-    <string name="tuner_a4" translatable="false">A4</string>
-    <string name="tuner_440_hz" translatable="false">440 Hz</string>
+    <string name="tuner_input" translatable="false">INPUT</string>
     <string name="tuner_cents_axis" translatable="false">CENTS</string>
     <string name="tuner_frequency">%1$s Hz</string>
     <plurals name="tuner_cents">

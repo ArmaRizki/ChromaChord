@@ -5,19 +5,6 @@ import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/**
- * The two tuning modes the app offers.
- *
- * The mode only changes the frequency window the detector searches. Guitar
- * skips the very low and very high ends so hum and hiss have less chance of
- * turning into a reading; the notes themselves still use standard chromatic
- * naming.
- */
-enum class TunerInstrument(val minFrequencyHz: Double, val maxFrequencyHz: Double) {
-    CHROMATIC(55.0, 1760.0),
-    GUITAR(60.0, 1400.0),
-}
-
 /** A pitch converted to the nearest equal-tempered note. */
 data class NoteReading(
     val frequencyHz: Double,
@@ -38,13 +25,18 @@ data class NoteReading(
 }
 
 /**
- * Equal-tempered note mapping around A4 = 440 Hz.
+ * Chromatic equal-tempered note mapping around a configurable A4 reference
+ * (440 Hz by default).
  *
  * Note names are data, not UI text, like the chord names in the chart. Sharp
  * names are used for every accidental; the tuner does not choose flats.
  */
 object TunerNotes {
-    const val REFERENCE_HZ = 440.0
+    const val DEFAULT_REFERENCE_HZ = 440.0
+    const val MIN_REFERENCE_HZ = 400.0
+    const val MAX_REFERENCE_HZ = 480.0
+    const val MIN_FREQUENCY_HZ = 55.0
+    const val MAX_FREQUENCY_HZ = 1760.0
     const val REFERENCE_MIDI = 69
     const val IN_TUNE_CENTS = 5.0
 
@@ -52,8 +44,20 @@ object TunerNotes {
         "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
     )
 
-    fun fromPitch(reading: PitchReading): NoteReading {
-        val exactMidi = REFERENCE_MIDI + 12.0 * log2(reading.frequencyHz / REFERENCE_HZ)
+    /** Clamps an A4 reference to the supported range and rejects NaN/infinity. */
+    fun sanitizeReferenceHz(referenceHz: Double): Double =
+        if (referenceHz.isFinite()) {
+            referenceHz.coerceIn(MIN_REFERENCE_HZ, MAX_REFERENCE_HZ)
+        } else {
+            DEFAULT_REFERENCE_HZ
+        }
+
+    fun fromPitch(
+        reading: PitchReading,
+        referenceHz: Double = DEFAULT_REFERENCE_HZ,
+    ): NoteReading {
+        val reference = sanitizeReferenceHz(referenceHz)
+        val exactMidi = REFERENCE_MIDI + 12.0 * log2(reading.frequencyHz / reference)
         val nearest = exactMidi.roundToInt()
         val cents = (exactMidi - nearest) * 100.0
         val name = NAMES[Math.floorMod(nearest, 12)]
@@ -68,6 +72,8 @@ object TunerNotes {
         )
     }
 
-    fun frequencyForMidi(midi: Int): Double =
-        REFERENCE_HZ * 2.0.pow((midi - REFERENCE_MIDI) / 12.0)
+    fun frequencyForMidi(
+        midi: Int,
+        referenceHz: Double = DEFAULT_REFERENCE_HZ,
+    ): Double = sanitizeReferenceHz(referenceHz) * 2.0.pow((midi - REFERENCE_MIDI) / 12.0)
 }

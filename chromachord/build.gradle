@@ -22,8 +22,8 @@ android {
         applicationId 'id.chromachord'
         minSdk 30
         targetSdk 36
-        versionCode 14
-        versionName '1.2.1'
+        versionCode 15
+        versionName '1.2.2'
 
         ndk {
             // The engine ships as a native library. Both ABIs are built so the

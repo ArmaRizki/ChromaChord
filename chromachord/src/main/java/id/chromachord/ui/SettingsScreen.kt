@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -51,9 +52,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import id.chromachord.R
-import id.chromachord.audio.TunerInstrument
+import id.chromachord.audio.TunerNotes
 import id.chromachord.data.AnalysisCacheStats
 import id.chromachord.data.SongStore
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -195,18 +197,47 @@ fun SettingsScreen(
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
 
-            // Tuner mode
+            // Tuner reference pitch
             SectionTitle(R.string.settings_tuner_title)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (instrument in TunerInstrument.entries) {
-                    FilterChip(
-                        selected = settings.tunerInstrument == instrument,
-                        onClick = { settings.updateTunerInstrument(instrument) },
-                        label = { Text(stringResource(instrument.labelRes())) },
-                    )
-                }
+            Text(
+                stringResource(R.string.tuner_a4_reference, settings.tunerA4Hz),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Slider(
+                value = settings.tunerA4Hz.toFloat(),
+                onValueChange = { settings.updateTunerA4Hz(it.roundToInt()) },
+                valueRange = TunerNotes.MIN_REFERENCE_HZ.toFloat()..
+                    TunerNotes.MAX_REFERENCE_HZ.toFloat(),
+                // Every whole hertz from 400 to 480: 81 positions, 79 steps between them.
+                steps = (TunerNotes.MAX_REFERENCE_HZ - TunerNotes.MIN_REFERENCE_HZ).toInt() - 1,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    stringResource(R.string.settings_tuner_a4_min),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.settings_tuner_a4_max),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Hint(stringResource(R.string.settings_tuner_hint))
+            OutlinedButton(
+                onClick = {
+                    settings.updateTunerA4Hz(TunerNotes.DEFAULT_REFERENCE_HZ.roundToInt())
+                },
+                enabled = settings.tunerA4Hz != TunerNotes.DEFAULT_REFERENCE_HZ.roundToInt(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_tuner_reset))
+            }
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
 

@@ -41,9 +41,10 @@ SESUAIKAN DENGAN CARA ANDA BERMAIN
 • Pilihan menampilkan bass slash seperti C/E.
 • Mode akor sederhana: semua akor disederhanakan jadi mayor atau minor.
 
-TUNER KROMATIK & GITAR
-• Tuner mikrofon dengan dua mode: Chromatic dan Guitar, dipilih dari Setelan.
-• Tampilkan nada terdekat, frekuensi dalam Hz, simpangan cents, bar simpangan, meter sinyal, dan penanda In tune saat nada pas.
+TUNER KROMATIK
+• Tuner mikrofon kromatik dengan rentang 55–1760 Hz.
+• Tampilkan nada terdekat, frekuensi dalam Hz, simpangan cents, bar simpangan, meter level input dalam dB, dan penanda In tune saat nada pas.
+• Atur referensi pitch A4 di Setelan (400–480 Hz) agar nada dan cents dihitung terhadap referensi pilihan Anda.
 • Mikrofon hanya aktif selama layar Tuner terbuka. Audio diproses di perangkat dan tidak pernah direkam atau diunggah.
 
 CARA PAKAI
@@ -74,6 +75,12 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ``` 
+Versi 1.2.2
+• Meter input kini mengukur level audio nyata dalam dB, lengkap dengan angka dB dan 20 segmen
+• Batas kiri dan kanan layar Tuner dihapus jadi satu kolom penuh
+• Pilihan mode Chromatic dan Guitar dihapus; tuner hanya Chromatic
+• Referensi pitch A4 bisa diatur di Setelan (400–480 Hz) dan direset ke 440 Hz
+
 Versi 1.2.1
 • Tampilan Tuner baru: meter sinyal di kiri, nada besar di tengah, bar simpangan cents, dan referensi A4 440 Hz di kanan
 • Pilihan mode Chromatic dan Guitar dipindah ke Setelan dan tersimpan otomatis

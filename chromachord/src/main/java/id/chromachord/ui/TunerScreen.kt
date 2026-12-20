@@ -15,7 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -84,7 +82,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import id.chromachord.R
 import id.chromachord.audio.NoteReading
 import id.chromachord.audio.TunerEngine
-import id.chromachord.audio.TunerInstrument
+import id.chromachord.audio.TunerLevel
+import id.chromachord.audio.TunerNotes
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -101,13 +100,17 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TunerScreen(
-    instrument: TunerInstrument,
+    a4Hz: Int,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val engine = remember { TunerEngine() }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val referenceHz = remember(a4Hz) {
+        TunerNotes.sanitizeReferenceHz(a4Hz.toDouble())
+    }
+    val referenceLabelHz = referenceHz.roundToInt()
 
     fun hasMicrophonePermission(): Boolean =
         context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
@@ -117,6 +120,7 @@ fun TunerScreen(
     var denied by rememberSaveable { mutableStateOf(false) }
     var resumed by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf<NoteReading?>(null) }
+    var levelDb by remember { mutableStateOf(TunerLevel.FLOOR_DB) }
     var micError by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -148,8 +152,8 @@ fun TunerScreen(
         }
     }
 
-    LaunchedEffect(instrument) {
-        engine.setInstrument(instrument)
+    LaunchedEffect(referenceHz) {
+        engine.setReferenceHz(referenceHz)
     }
 
     DisposableEffect(hasPermission, resumed) {
@@ -157,16 +161,23 @@ fun TunerScreen(
         if (hasPermission && resumed) {
             micError = false
             reading = null
-            engine.setInstrument(instrument)
+            levelDb = TunerLevel.FLOOR_DB
+            engine.setReferenceHz(referenceHz)
             engine.start(
-                onReading = { note ->
-                    mainHandler.post { if (active) reading = note }
+                onFrame = { frame ->
+                    mainHandler.post {
+                        if (active) {
+                            reading = frame.reading
+                            levelDb = frame.levelDb
+                        }
+                    }
                 },
                 onError = {
                     mainHandler.post {
                         if (active) {
                             micError = true
                             reading = null
+                            levelDb = TunerLevel.FLOOR_DB
                         }
                     }
                 },
@@ -174,6 +185,7 @@ fun TunerScreen(
         } else {
             engine.stop()
             reading = null
+            levelDb = TunerLevel.FLOOR_DB
         }
         onDispose {
             active = false
@@ -219,8 +231,9 @@ fun TunerScreen(
             )
         } else {
             TunerContent(
-                instrument = instrument,
+                a4Hz = referenceLabelHz,
                 reading = reading,
+                levelDb = levelDb,
                 micError = micError,
                 modifier = Modifier.padding(padding),
             )
@@ -230,243 +243,173 @@ fun TunerScreen(
 
 @Composable
 private fun TunerContent(
-    instrument: TunerInstrument,
+    a4Hz: Int,
     reading: NoteReading?,
+    levelDb: Double,
     micError: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val divider = colors.outlineVariant
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.surface),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxHeight()
                 .widthIn(max = 560.dp)
                 .fillMaxWidth(),
         ) {
-            SignalRail(
-                reading = reading,
-                modifier = Modifier
-                    .weight(0.15f)
-                    .fillMaxHeight(),
-            )
-            VerticalRule()
-            TunerCenter(
-                instrument = instrument,
-                reading = reading,
-                micError = micError,
-                modifier = Modifier
-                    .weight(0.70f)
-                    .fillMaxHeight(),
-            )
-            VerticalRule()
-            ReferenceRail(
-                inTune = reading?.inTune == true,
-                modifier = Modifier
-                    .weight(0.15f)
-                    .fillMaxHeight(),
-            )
+            val compact = maxHeight < 520.dp
+            Column(modifier = Modifier.fillMaxSize()) {
+                StatusStrip(
+                    a4Hz = a4Hz,
+                    micError = micError,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(if (compact) 0.8f else 0.7f),
+                )
+                NotePanel(
+                    reading = reading,
+                    micError = micError,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(if (compact) 3.2f else 6.1f),
+                )
+                InputLevelMeter(
+                    levelDb = levelDb,
+                    compact = compact,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(if (compact) 1.5f else 1.2f),
+                )
+                ReadoutRow(
+                    reading = reading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(if (compact) 1.2f else 0.95f)
+                        .background(colors.surfaceContainerLow)
+                        .drawBehind {
+                            drawLine(divider, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
+                        },
+                )
+                CentsErrorBar(
+                    cents = reading?.cents,
+                    inTune = reading?.inTune == true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(if (compact) 1.6f else 1.15f)
+                        .background(colors.surfaceContainerLow)
+                        .drawBehind {
+                            drawLine(divider, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
+                        },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun VerticalRule() {
-    Box(
-        Modifier
-            .fillMaxHeight()
-            .width(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant),
-    )
-}
-
-@Composable
-private fun SignalRail(
-    reading: NoteReading?,
+private fun InputLevelMeter(
+    levelDb: Double,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val lit = signalSegmentCount(reading?.confidence)
+    val lit = TunerLevel.segmentCount(levelDb)
+    val segmentHeight = if (compact) 6.dp else 8.dp
     Column(
         modifier = modifier
             .background(colors.surfaceContainerLow)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+            .drawBehind {
+                drawLine(
+                    colors.outlineVariant,
+                    Offset.Zero,
+                    Offset(size.width, 0f),
+                    1.dp.toPx(),
+                )
+            }
+            .padding(horizontal = 14.dp, vertical = if (compact) 4.dp else 8.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .height(56.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.tuner_signal).uppercase(),
+                text = stringResource(R.string.tuner_input),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 10.sp,
-                letterSpacing = 0.8.sp,
+                letterSpacing = 0.9.sp,
                 maxLines = 1,
-                modifier = Modifier.rotate(-90f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = formatLevelDb(levelDb),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurface,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f),
             )
         }
-        BoxWithConstraints(
+        Spacer(Modifier.height(if (compact) 3.dp else 5.dp))
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .height(segmentHeight),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            val gap = 3.dp
-            val usable = (maxHeight - gap * (SIGNAL_SEGMENTS - 1).toFloat())
-                .coerceAtLeast(1.dp)
-            val segmentHeight = (usable / SIGNAL_SEGMENTS.toFloat())
-                .coerceIn(3.dp, 12.dp)
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
-            ) {
-                for (index in 0 until SIGNAL_SEGMENTS) {
-                    val on = index >= SIGNAL_SEGMENTS - lit
-                    Box(
-                        Modifier
-                            .width(12.dp)
-                            .height(segmentHeight)
-                            .background(
-                                color = if (on) colors.primary else colors.surfaceVariant,
-                                shape = RoundedCornerShape(3.dp),
-                            ),
-                    )
+            for (index in 0 until TunerLevel.SEGMENT_COUNT) {
+                val on = index < lit
+                val color = when {
+                    !on -> colors.surfaceVariant
+                    index >= TunerLevel.SEGMENT_COUNT - 2 -> colors.error
+                    else -> colors.primary
                 }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(color, RoundedCornerShape(2.5.dp)),
+                )
             }
         }
-        Text(
-            text = stringResource(R.string.tuner_level),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurfaceVariant,
-            fontSize = 9.sp,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun ReferenceRail(
-    inTune: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier
-            .background(colors.surfaceContainerLow)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = stringResource(R.string.tuner_a4),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-            Text(
-                text = stringResource(R.string.tuner_440_hz),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-                fontSize = 9.sp,
-                maxLines = 1,
-            )
-        }
-        if (inTune) {
-            Surface(
-                modifier = Modifier.size(28.dp),
-                shape = CircleShape,
-                color = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = if (compact) 2.dp else 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            for (label in LEVEL_SCALE_LABELS) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    fontSize = if (compact) 8.sp else 9.sp,
+                    maxLines = 1,
+                )
             }
-        } else {
-            Surface(
-                modifier = Modifier.size(28.dp),
-                shape = CircleShape,
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.outlineVariant),
-            ) {}
         }
-    }
-}
-
-@Composable
-private fun TunerCenter(
-    instrument: TunerInstrument,
-    reading: NoteReading?,
-    micError: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val divider = colors.outlineVariant
-    Column(modifier = modifier) {
-        StatusStrip(
-            instrument = instrument,
-            micError = micError,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        )
-        NotePanel(
-            reading = reading,
-            micError = micError,
-            modifier = Modifier
-                .weight(6.75f)
-                .fillMaxWidth(),
-        )
-        ReadoutRow(
-            reading = reading,
-            modifier = Modifier
-                .weight(1.25f)
-                .fillMaxWidth()
-                .background(colors.surfaceContainerLow)
-                .drawBehind {
-                    drawLine(divider, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
-                },
-        )
-        CentsErrorBar(
-            cents = reading?.cents,
-            inTune = reading?.inTune == true,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .background(colors.surfaceContainerLow)
-                .drawBehind {
-                    drawLine(divider, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
-                },
-        )
     }
 }
 
 @Composable
 private fun StatusStrip(
-    instrument: TunerInstrument,
+    a4Hz: Int,
     micError: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val statusColor = if (micError) colors.error else colors.primary
     Row(
-        modifier = modifier.padding(horizontal = 10.dp),
+        modifier = modifier.padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -492,9 +435,10 @@ private fun StatusStrip(
         }
         Spacer(Modifier.width(6.dp))
         Text(
-            text = stringResource(instrument.labelRes()),
+            text = stringResource(R.string.tuner_a4_reference, a4Hz),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
         )
     }
@@ -810,11 +754,14 @@ private fun CentsErrorBar(
     }
 }
 
-internal const val SIGNAL_SEGMENTS = 11
+internal val LEVEL_SCALE_LABELS = listOf("\u221260", "\u221240", "\u221220", "0 dB")
 
-internal fun signalSegmentCount(confidence: Double?, segments: Int = SIGNAL_SEGMENTS): Int {
-    if (confidence == null || !confidence.isFinite() || segments <= 0) return 0
-    return (confidence.coerceIn(0.0, 1.0) * segments).roundToInt()
+/** Formats a dBFS level for the input meter, e.g. `−24 dB` or `−∞ dB` at the floor. */
+internal fun formatLevelDb(levelDb: Double): String {
+    if (!levelDb.isFinite() || levelDb <= TunerLevel.FLOOR_DB) return "\u2212\u221e dB"
+    val clamped = levelDb.coerceIn(TunerLevel.FLOOR_DB, TunerLevel.CEILING_DB)
+    val rounded = clamped.roundToInt()
+    return if (rounded == 0) "0 dB" else "\u2212${-rounded} dB"
 }
 
 private val CENT_SCALE_MAJOR = listOf(-50, -20, 0, 20, 50)
@@ -910,11 +857,6 @@ private fun TunerPermissionContent(
             textAlign = TextAlign.Center,
         )
     }
-}
-
-internal fun TunerInstrument.labelRes(): Int = when (this) {
-    TunerInstrument.CHROMATIC -> R.string.tuner_instrument_chromatic
-    TunerInstrument.GUITAR -> R.string.tuner_instrument_guitar
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

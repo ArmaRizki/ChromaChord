@@ -8,7 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import id.chromachord.audio.TunerInstrument
+import id.chromachord.audio.TunerNotes
+import kotlin.math.roundToInt
 
 /** How the app picks its colours. AMOLED is always dark, over pure black. */
 enum class ThemeMode(val key: String) {
@@ -65,10 +66,12 @@ class SettingsState(context: Context) {
     var defaultOnBass by mutableStateOf(prefs.getBoolean(KEY_DEFAULT_ON_BASS, true))
         private set
 
-    var tunerInstrument by mutableStateOf(
-        TunerInstrument.entries.firstOrNull {
-            it.name == prefs.getString(KEY_TUNER_INSTRUMENT, null)
-        } ?: TunerInstrument.CHROMATIC,
+    var tunerA4Hz by mutableStateOf(
+        prefs.getInt(KEY_TUNER_A4_HZ, TunerNotes.DEFAULT_REFERENCE_HZ.roundToInt())
+            .coerceIn(
+                TunerNotes.MIN_REFERENCE_HZ.roundToInt(),
+                TunerNotes.MAX_REFERENCE_HZ.roundToInt(),
+            ),
     )
         private set
 
@@ -97,9 +100,13 @@ class SettingsState(context: Context) {
         prefs.edit().putBoolean(KEY_DEFAULT_ON_BASS, value).apply()
     }
 
-    fun updateTunerInstrument(value: TunerInstrument) {
-        tunerInstrument = value
-        prefs.edit().putString(KEY_TUNER_INSTRUMENT, value.name).apply()
+    fun updateTunerA4Hz(value: Int) {
+        val clamped = value.coerceIn(
+            TunerNotes.MIN_REFERENCE_HZ.roundToInt(),
+            TunerNotes.MAX_REFERENCE_HZ.roundToInt(),
+        )
+        tunerA4Hz = clamped
+        prefs.edit().putInt(KEY_TUNER_A4_HZ, clamped).apply()
     }
 
     private companion object {
@@ -108,7 +115,7 @@ class SettingsState(context: Context) {
         const val KEY_RESUME_POSITION = "resume_position"
         const val KEY_DEFAULT_SIMPLIFY = "default_simplify"
         const val KEY_DEFAULT_ON_BASS = "default_on_bass"
-        const val KEY_TUNER_INSTRUMENT = "tuner_instrument"
+        const val KEY_TUNER_A4_HZ = "tuner_a4_hz"
     }
 }
 

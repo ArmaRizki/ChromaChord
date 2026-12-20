@@ -34,9 +34,10 @@ Included, as needed:
 - guitar chord diagrams (voicings searched at runtime, not bundled)
 - transpose −6..+6 which also shifts audio pitch, capo 0..7 which shifts chord names, chord simplification, on-bass chords
 - library of songs previously analyzed
-- chromatic and guitar microphone tuner: nearest note, frequency, cents gauge,
-  and an in-tune indicator; microphone audio is processed in memory and never
-  recorded or uploaded
+- chromatic microphone tuner: nearest note, frequency, cents gauge, real dBFS
+  input meter, in-tune indicator, and a configurable A4 reference (400–480 Hz,
+  default 440 Hz); microphone audio is processed in memory and never recorded or
+  uploaded
 
 Bar, tempo, and beat detection is **not** included, deliberately: the only
 rhythmic signal the engine has is when chords change, and from that, 4/4 time
@@ -80,9 +81,9 @@ measurements, and design decisions are in [`chordcore/README.md`](chordcore/READ
 
 | File | Size | For |
 | --- | --- | --- |
-| `ChromaChord-1.2.1-release.apk` | 26.5 MB | sideload on phone (arm64), signed |
-| `ChromaChord-1.2.1-release.aab` | 27.3 MB | upload to Play Store |
-| `mapping-1.2.1/mapping.txt` | 26.3 MB | deobfuscation for release crash reports |
+| `ChromaChord-1.2.2-release.apk` | 26.5 MB | sideload on phone (arm64), signed |
+| `ChromaChord-1.2.2-release.aab` | 27.3 MB | upload to Play Store |
+| `mapping-1.2.2/mapping.txt` | 26.3 MB | deobfuscation for release crash reports |
 
 Release builds are signed with `chromachord-upload.jks` at the repo root. That
 key must be backed up; see the signing section in
@@ -108,7 +109,7 @@ reservation that no data is collected.
 ## Tests
 
 ```powershell
-.\gradlew.bat :chromachord:testDebugUnitTest    # 94 Kotlin tests, no device
+.\gradlew.bat :chromachord:testDebugUnitTest    # 103 Kotlin tests, no device
 cd chordcore; cargo test --workspace      # 117 Rust tests
 ```
 
@@ -141,7 +142,7 @@ used as rollback points.
 A built APK records its source commit in
 `META-INF/version-control-info.textproto`; that is how binaries in `dist/` are
 verified to come from the intended revision. The artifacts in `dist/` are
-currently built from the commit tagged `v1.2.1`.
+currently built from the commit tagged `v1.2.2`.
 
 ## Third-party licenses
 

@@ -30,7 +30,7 @@ fun ChromaChordApp(settings: SettingsState) {
         showTuner -> {
             BackHandler { showTuner = false }
             TunerScreen(
-                instrument = settings.tunerInstrument,
+                a4Hz = settings.tunerA4Hz,
                 onBack = { showTuner = false },
             )
         }

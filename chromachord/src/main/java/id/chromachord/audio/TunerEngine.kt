@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * read to return, and the worker releases the microphone in its `finally`
  * block. The caller is responsible for holding `RECORD_AUDIO` before [start].
  *
- * [onReading] and [onError] are invoked on the worker thread; the screen hops
+ * [onFrame] and [onError] are invoked on the worker thread; the screen hops
  * back to the main thread before touching Compose state.
  */
 class TunerEngine {
@@ -22,17 +22,18 @@ class TunerEngine {
     private var worker: Worker? = null
 
     @Volatile
-    private var instrument: TunerInstrument = TunerInstrument.CHROMATIC
+    private var referenceHz: Double = TunerNotes.DEFAULT_REFERENCE_HZ
 
-    fun setInstrument(value: TunerInstrument) {
-        instrument = value
+    /** Sets the A4 reference pitch used to name notes and compute cents. */
+    fun setReferenceHz(value: Double) {
+        referenceHz = TunerNotes.sanitizeReferenceHz(value)
     }
 
     /** Starts listening. Returns `false` when already running. */
-    fun start(onReading: (NoteReading?) -> Unit, onError: () -> Unit = {}): Boolean {
+    fun start(onFrame: (TunerFrame) -> Unit, onError: () -> Unit = {}): Boolean {
         synchronized(lock) {
             if (worker != null) return false
-            val next = Worker(onReading, onError)
+            val next = Worker(onFrame, onError)
             worker = next
             next.start()
             return true
@@ -50,7 +51,7 @@ class TunerEngine {
     }
 
     private inner class Worker(
-        private val onReading: (NoteReading?) -> Unit,
+        private val onFrame: (TunerFrame) -> Unit,
         private val onError: () -> Unit,
     ) : Thread("ChromaChord-tuner") {
         private val running = AtomicBoolean(true)
@@ -92,6 +93,7 @@ class TunerEngine {
                 val chunk = ShortArray(READ_CHUNK)
                 val pcm = ShortArray(PitchDetector.ANALYSIS_SAMPLES)
                 var filled = 0
+                var smoothedDb = TunerLevel.FLOOR_DB
 
                 while (running.get()) {
                     val read = try {
@@ -115,14 +117,20 @@ class TunerEngine {
 
                     if (filled < PitchDetector.ANALYSIS_SAMPLES) continue
                     System.arraycopy(window, 0, pcm, 0, pcm.size)
-                    val range = instrument
                     val pitch = detector.detect(
                         input = pcm,
-                        minFrequencyHz = range.minFrequencyHz,
-                        maxFrequencyHz = range.maxFrequencyHz,
+                        minFrequencyHz = TunerNotes.MIN_FREQUENCY_HZ,
+                        maxFrequencyHz = TunerNotes.MAX_FREQUENCY_HZ,
                     )
+                    smoothedDb = TunerLevel.smoothLevel(smoothedDb, TunerLevel.levelDb(pcm))
                     if (!running.get()) break
-                    onReading(pitch?.let(TunerNotes::fromPitch))
+                    val reference = referenceHz
+                    onFrame(
+                        TunerFrame(
+                            reading = pitch?.let { TunerNotes.fromPitch(it, reference) },
+                            levelDb = smoothedDb,
+                        ),
+                    )
                 }
             } catch (_: SecurityException) {
                 if (running.get()) fail()
