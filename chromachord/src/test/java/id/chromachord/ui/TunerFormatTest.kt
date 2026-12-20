@@ -22,4 +22,15 @@ class TunerFormatTest {
         assertEquals("\u221217", formatCents(-17.2))
         assertEquals("\u221250", formatCents(-50.0))
     }
+
+    @Test
+    fun signalSegmentsFollowConfidence() {
+        assertEquals(0, signalSegmentCount(null, 11))
+        assertEquals(0, signalSegmentCount(Double.NaN, 11))
+        assertEquals(0, signalSegmentCount(-0.2, 11))
+        assertEquals(0, signalSegmentCount(0.0, 11))
+        assertEquals(5, signalSegmentCount(0.5, 10))
+        assertEquals(11, signalSegmentCount(1.0, 11))
+        assertEquals(11, signalSegmentCount(2.0, 11))
+    }
 }

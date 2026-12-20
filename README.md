@@ -80,9 +80,9 @@ measurements, and design decisions are in [`chordcore/README.md`](chordcore/READ
 
 | File | Size | For |
 | --- | --- | --- |
-| `ChromaChord-1.2.0-release.apk` | 26.4 MB | sideload on phone (arm64), signed |
-| `ChromaChord-1.2.0-release.aab` | 27.2 MB | upload to Play Store |
-| `mapping-1.2.0/mapping.txt` | 26.2 MB | deobfuscation for release crash reports |
+| `ChromaChord-1.2.1-release.apk` | 26.5 MB | sideload on phone (arm64), signed |
+| `ChromaChord-1.2.1-release.aab` | 27.3 MB | upload to Play Store |
+| `mapping-1.2.1/mapping.txt` | 26.3 MB | deobfuscation for release crash reports |
 
 Release builds are signed with `chromachord-upload.jks` at the repo root. That
 key must be backed up; see the signing section in
@@ -108,7 +108,7 @@ reservation that no data is collected.
 ## Tests
 
 ```powershell
-.\gradlew.bat :chromachord:testDebugUnitTest    # 93 Kotlin tests, no device
+.\gradlew.bat :chromachord:testDebugUnitTest    # 94 Kotlin tests, no device
 cd chordcore; cargo test --workspace      # 117 Rust tests
 ```
 
@@ -141,7 +141,7 @@ used as rollback points.
 A built APK records its source commit in
 `META-INF/version-control-info.textproto`; that is how binaries in `dist/` are
 verified to come from the intended revision. The artifacts in `dist/` are
-currently built from the commit tagged `v1.2.0`.
+currently built from the commit tagged `v1.2.1`.
 
 ## Third-party licenses
 

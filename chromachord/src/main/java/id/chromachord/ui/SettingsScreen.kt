@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import id.chromachord.R
+import id.chromachord.audio.TunerInstrument
 import id.chromachord.data.AnalysisCacheStats
 import id.chromachord.data.SongStore
 import kotlinx.coroutines.Dispatchers
@@ -191,6 +192,21 @@ fun SettingsScreen(
                 checked = settings.defaultOnBass,
                 onCheckedChange = { settings.updateDefaultOnBass(it) },
             )
+
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+
+            // Tuner mode
+            SectionTitle(R.string.settings_tuner_title)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (instrument in TunerInstrument.entries) {
+                    FilterChip(
+                        selected = settings.tunerInstrument == instrument,
+                        onClick = { settings.updateTunerInstrument(instrument) },
+                        label = { Text(stringResource(instrument.labelRes())) },
+                    )
+                }
+            }
+            Hint(stringResource(R.string.settings_tuner_hint))
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
 

@@ -5,7 +5,7 @@ picker, wait for analysis, then follow the chords on the player screen: a large
 chord card with a guitar diagram, a chord list with start times and durations,
 transpose and capo, per-range loop, and playback speed controls. A microphone
 tuner with Chromatic and Guitar modes lives on its own screen from the library
-top bar.
+top bar; the mode is chosen in Settings.
 
 Not included, and deliberately so: instrument connections, PDF export,
 recording, demo songs, or a MediaStore browser. The tuner listens only while
@@ -207,9 +207,9 @@ enough for `minSdk 30`, and re-signing would drop the
 
 | File | Contents |
 | --- | --- |
-| `dist/ChromaChord-1.2.0-release.apk` | 26.4 MB, arm64-v8a only, signed |
-| `dist/ChromaChord-1.2.0-release.aab` | 27.2 MB, for Play Store |
-| `dist/mapping-1.2.0/mapping.txt` | 26.2 MB, deobfuscation map for R8 crash reports |
+| `dist/ChromaChord-1.2.1-release.apk` | 26.5 MB, arm64-v8a only, signed |
+| `dist/ChromaChord-1.2.1-release.aab` | 27.3 MB, for Play Store |
+| `dist/mapping-1.2.1/mapping.txt` | 26.3 MB, deobfuscation map for R8 crash reports |
 
 `mapping.txt` must be uploaded with every AAB; without it, release stack
 traces contain only obfuscated class names. Maps are stored per version in
@@ -297,8 +297,13 @@ Rust chord engine or its model, and adds no Gradle dependencies.
   from the Tuner screen. The explanation card says what the microphone is used
   for before the system dialog appears; a permanent denial shows an
   `Open settings` button. There is still no `INTERNET` permission.
-- **Modes**: Chromatic (55–1760 Hz) and Guitar (60–1400 Hz) chips on the Tuner
-  screen. The mode narrows the YIN search range; note names stay chromatic.
+- **Modes**: Chromatic (55–1760 Hz) and Guitar (60–1400 Hz), chosen in
+  Settings → Tuner. The mode narrows the YIN search range; note names stay
+  chromatic. The active mode and the A4 440 Hz reference are shown on the
+  Tuner screen.
+- **Layout**: left signal rail of 11 segments driven by detector confidence;
+  centre note and octave, status pill, frequency/cents readout, and a
+  −50..+50 cents error bar; right rail A4 440 Hz reference and in-tune check.
 - **Detection**: 4096 PCM16 samples at 44.1 kHz are decimated by two, then a
   YIN cumulative mean normalized difference function (threshold 0.15, confidence
   ≥ 0.70, parabolic interpolation) finds the fundamental. A4 is fixed at
@@ -437,15 +442,15 @@ Counted nouns use `<plurals>` (`subtitle_chords_duration`,
 .\gradlew.bat :chromachord:testDebugUnitTest
 ```
 
-93 tests, no device: JSON contract against the Rust fixture
+94 tests, no device: JSON contract against the Rust fixture
 (`../chordcore/fixtures/song-300s.json`), report edits (replace, split, merge,
 and display-pitch to analysis-pitch conversion), naming of 36 chord types,
 time and speed formatting (including custom speed), duration limits, loop-range
 arithmetic (range from two chords, wrapping, entry point), the rule for when
 pitch and speed may be sent to the player (`PlaybackParams`), and the tuner
 (synthetic tones for open guitar strings and chromatic extremes, detuned cents,
-harmonic-rich signals, silence/noise rejection, note mapping, and display
-formatting). Tests use the real `org.json`, because Android's `org.json` is a
+harmonic-rich signals, silence/noise rejection, note mapping, signal segments,
+and display formatting). Tests use the real `org.json`, because Android's `org.json` is a
 stub that throws on the JVM.
 
 ## Third-party licenses

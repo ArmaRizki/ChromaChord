@@ -15,13 +15,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,9 +38,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,18 +59,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -79,9 +87,7 @@ import id.chromachord.audio.TunerEngine
 import id.chromachord.audio.TunerInstrument
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
  * Full-page tuner: listens to the microphone only while visible and shows the
@@ -89,12 +95,15 @@ import kotlin.math.sin
  *
  * The screen has three main states: an explanation card before the microphone
  * permission is granted, an "open settings" card when Android will not show
- * the dialog again, and the live note card once listening. The audio stream
+ * the dialog again, and the live tuning surface once listening. The audio stream
  * never touches disk — [TunerEngine] keeps one rolling buffer in memory.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TunerScreen(onBack: () -> Unit) {
+fun TunerScreen(
+    instrument: TunerInstrument,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val engine = remember { TunerEngine() }
@@ -107,7 +116,6 @@ fun TunerScreen(onBack: () -> Unit) {
     var hasPermission by remember { mutableStateOf(hasMicrophonePermission()) }
     var denied by rememberSaveable { mutableStateOf(false) }
     var resumed by remember { mutableStateOf(false) }
-    var instrument by rememberSaveable { mutableStateOf(TunerInstrument.CHROMATIC) }
     var reading by remember { mutableStateOf<NoteReading?>(null) }
     var micError by remember { mutableStateOf(false) }
 
@@ -180,6 +188,7 @@ fun TunerScreen(onBack: () -> Unit) {
     val blocked = denied && !rationale
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tuner_title)) },
@@ -211,7 +220,6 @@ fun TunerScreen(onBack: () -> Unit) {
         } else {
             TunerContent(
                 instrument = instrument,
-                onInstrumentChange = { instrument = it },
                 reading = reading,
                 micError = micError,
                 modifier = Modifier.padding(padding),
@@ -223,303 +231,601 @@ fun TunerScreen(onBack: () -> Unit) {
 @Composable
 private fun TunerContent(
     instrument: TunerInstrument,
-    onInstrumentChange: (TunerInstrument) -> Unit,
     reading: NoteReading?,
     micError: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val good = if (dark) Color(0xFF8FD8B8) else Color(0xFF2F7D5D)
-    val goodContainer = if (dark) Color(0xFF173D2E) else Color(0xFFCDE9DC)
-    val goodOnContainer = if (dark) Color(0xFFA7F0CE) else Color(0xFF0F4F39)
-    val warn = if (dark) Color(0xFFF2B76A) else Color(0xFF9A5B12)
-    val warnContainer = if (dark) Color(0xFF4A3212) else Color(0xFFFFE0B5)
-    val warnOnContainer = if (dark) Color(0xFFFFD8A8) else Color(0xFF5A3600)
-
-    Column(
+    val colors = MaterialTheme.colorScheme
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(top = 4.dp, bottom = 28.dp),
+            .background(colors.surface),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (option in TunerInstrument.entries) {
-                FilterChip(
-                    selected = instrument == option,
-                    onClick = { onInstrumentChange(option) },
-                    label = { Text(stringResource(option.labelRes())) },
-                )
-            }
-        }
-
-        Surface(
+        Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 14.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+                .fillMaxHeight()
+                .widthIn(max = 560.dp)
+                .fillMaxWidth(),
         ) {
+            SignalRail(
+                reading = reading,
+                modifier = Modifier
+                    .weight(0.15f)
+                    .fillMaxHeight(),
+            )
+            VerticalRule()
+            TunerCenter(
+                instrument = instrument,
+                reading = reading,
+                micError = micError,
+                modifier = Modifier
+                    .weight(0.70f)
+                    .fillMaxHeight(),
+            )
+            VerticalRule()
+            ReferenceRail(
+                inTune = reading?.inTune == true,
+                modifier = Modifier
+                    .weight(0.15f)
+                    .fillMaxHeight(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun VerticalRule() {
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .width(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant),
+    )
+}
+
+@Composable
+private fun SignalRail(
+    reading: NoteReading?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val lit = signalSegmentCount(reading?.confidence)
+    Column(
+        modifier = modifier
+            .background(colors.surfaceContainerLow)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Box(
+            modifier = Modifier
+                .height(56.dp)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.tuner_signal).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
+                maxLines = 1,
+                modifier = Modifier.rotate(-90f),
+            )
+        }
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val gap = 3.dp
+            val usable = (maxHeight - gap * (SIGNAL_SEGMENTS - 1).toFloat())
+                .coerceAtLeast(1.dp)
+            val segmentHeight = (usable / SIGNAL_SEGMENTS.toFloat())
+                .coerceIn(3.dp, 12.dp)
             Column(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 15.dp, bottom = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(7.dp)
-                                .background(
-                                    if (micError) MaterialTheme.colorScheme.error else good,
-                                    CircleShape,
-                                ),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(
-                                if (micError) R.string.tuner_status_error else R.string.tuner_listening,
+                for (index in 0 until SIGNAL_SEGMENTS) {
+                    val on = index >= SIGNAL_SEGMENTS - lit
+                    Box(
+                        Modifier
+                            .width(12.dp)
+                            .height(segmentHeight)
+                            .background(
+                                color = if (on) colors.primary else colors.surfaceVariant,
+                                shape = RoundedCornerShape(3.dp),
                             ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (micError) MaterialTheme.colorScheme.error else good,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.tuner_reference),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Text(
-                        text = reading?.noteName ?: stringResource(R.string.placeholder_dash),
-                        fontSize = if (reading != null) 76.sp else 64.sp,
-                        lineHeight = 82.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (reading != null) {
-                        Text(
-                            text = reading.octave.toString(),
-                            fontSize = 24.sp,
-                            lineHeight = 30.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 10.dp, start = 3.dp),
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(28.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (!micError) {
-                        val pillBackground = when {
-                            reading == null -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                            reading.inTune -> goodContainer
-                            else -> warnContainer
-                        }
-                        val pillForeground = when {
-                            reading == null -> MaterialTheme.colorScheme.onSurfaceVariant
-                            reading.inTune -> goodOnContainer
-                            else -> warnOnContainer
-                        }
-                        val pillText = when {
-                            reading == null -> stringResource(R.string.tuner_status_waiting)
-                            reading.inTune -> stringResource(R.string.tuner_status_in_tune)
-                            reading.needsTuneUp -> stringResource(R.string.tuner_status_tune_up)
-                            else -> stringResource(R.string.tuner_status_tune_down)
-                        }
-                        Surface(shape = RoundedCornerShape(50), color = pillBackground) {
-                            Text(
-                                text = pillText,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = pillForeground,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
-
-                TunerGauge(reading = reading)
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.tuner_frequency,
-                            reading?.let { formatFrequency(it.frequencyHz) }
-                                ?: stringResource(R.string.placeholder_dash),
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    val cents = reading?.cents
-                    val rounded = cents?.let { abs(it.roundToInt()) } ?: 0
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.tuner_cents,
-                            rounded,
-                            cents?.let { formatCents(it) }
-                                ?: stringResource(R.string.placeholder_dash),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = when {
-                            cents == null -> MaterialTheme.colorScheme.onSurfaceVariant
-                            reading.inTune -> good
-                            else -> warn
-                        },
-                        fontWeight = if (cents != null) FontWeight.Medium else FontWeight.Normal,
                     )
                 }
             }
         }
-
-        Spacer(Modifier.height(16.dp))
         Text(
-            text = stringResource(if (micError) R.string.tuner_error_mic else R.string.tuner_hint),
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (micError) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            textAlign = TextAlign.Center,
+            text = stringResource(R.string.tuner_level),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
+            fontSize = 9.sp,
+            maxLines = 1,
         )
     }
 }
 
 @Composable
-private fun TunerGauge(reading: NoteReading?, modifier: Modifier = Modifier) {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val good = if (dark) Color(0xFF8FD8B8) else Color(0xFF2F7D5D)
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    val minorTick = MaterialTheme.colorScheme.outline
-    val majorTick = MaterialTheme.colorScheme.onSurfaceVariant
-    val needleColor = if (reading?.inTune == true) good else MaterialTheme.colorScheme.primary
-    val pivotInner = MaterialTheme.colorScheme.surfaceContainer
-    val needleAlpha = if (reading == null) 0.35f else 1f
-    val target = (reading?.cents ?: 0.0).coerceIn(-50.0, 50.0).toFloat()
-    val needle by animateFloatAsState(
-        targetValue = target,
-        animationSpec = tween(durationMillis = 120, easing = LinearEasing),
-        label = "tuner_needle",
-    )
-
+private fun ReferenceRail(
+    inTune: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .background(colors.surfaceContainerLow)
+            .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Canvas(
-            Modifier
-                .widthIn(max = 380.dp)
-                .fillMaxWidth()
-                .height(150.dp),
-        ) {
-            val pad = 14.dp.toPx()
-            val strokeWidth = 8.dp.toPx()
-            val radius = minOf(size.width / 2f - pad, size.height - pad)
-            val cx = size.width / 2f
-            val cy = size.height - pad
-            val topLeft = Offset(cx - radius, cy - radius)
-            val arcSize = Size(radius * 2f, radius * 2f)
-
-            drawArc(
-                color = track,
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = stringResource(R.string.tuner_a4),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
             )
-            // ±5 cents around dead centre: 10 of 100 cents is 18° of the arc.
-            drawArc(
-                color = good,
-                startAngle = 261f,
-                sweepAngle = 18f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+            Text(
+                text = stringResource(R.string.tuner_440_hz),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                fontSize = 9.sp,
+                maxLines = 1,
             )
-
-            val tickOuter = radius - strokeWidth - 3.dp.toPx()
-            for (cent in -50..50 step 5) {
-                val angle = Math.toRadians(180.0 + (cent + 50) / 100.0 * 180.0)
-                val dx = cos(angle).toFloat()
-                val dy = sin(angle).toFloat()
-                val major = cent % 25 == 0
-                val length = if (major) 9.dp.toPx() else 5.dp.toPx()
-                drawLine(
-                    color = if (major) majorTick else minorTick,
-                    start = Offset(cx + dx * tickOuter, cy + dy * tickOuter),
-                    end = Offset(
-                        cx + dx * (tickOuter - length),
-                        cy + dy * (tickOuter - length),
-                    ),
-                    strokeWidth = if (major) 2.dp.toPx() else 1.2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            }
-
-            val needleAngle = Math.toRadians(180.0 + (needle + 50.0) / 100.0 * 180.0)
-            val nx = cos(needleAngle).toFloat()
-            val ny = sin(needleAngle).toFloat()
-            val needleLength = radius * 0.82f
-            drawLine(
-                color = needleColor.copy(alpha = needleAlpha),
-                start = Offset(cx, cy),
-                end = Offset(cx + nx * needleLength, cy + ny * needleLength),
-                strokeWidth = 3.5.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-            drawCircle(
-                color = needleColor.copy(alpha = needleAlpha),
-                radius = 7.dp.toPx(),
-                center = Offset(cx, cy),
-            )
-            drawCircle(pivotInner, radius = 2.5.dp.toPx(), center = Offset(cx, cy))
         }
+        if (inTune) {
+            Surface(
+                modifier = Modifier.size(28.dp),
+                shape = CircleShape,
+                color = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        } else {
+            Surface(
+                modifier = Modifier.size(28.dp),
+                shape = CircleShape,
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {}
+        }
+    }
+}
 
-        Row(
+@Composable
+private fun TunerCenter(
+    instrument: TunerInstrument,
+    reading: NoteReading?,
+    micError: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val divider = colors.outlineVariant
+    Column(modifier = modifier) {
+        StatusStrip(
+            instrument = instrument,
+            micError = micError,
             modifier = Modifier
-                .widthIn(max = 380.dp)
+                .weight(1f)
+                .fillMaxWidth(),
+        )
+        NotePanel(
+            reading = reading,
+            micError = micError,
+            modifier = Modifier
+                .weight(6.75f)
+                .fillMaxWidth(),
+        )
+        ReadoutRow(
+            reading = reading,
+            modifier = Modifier
+                .weight(1.25f)
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .background(colors.surfaceContainerLow)
+                .drawBehind {
+                    drawLine(divider, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
+                },
+        )
+        CentsErrorBar(
+            cents = reading?.cents,
+            inTune = reading?.inTune == true,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(colors.surfaceContainerLow)
+                .drawBehind {
+                    drawLine(divider, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
+                },
+        )
+    }
+}
+
+@Composable
+private fun StatusStrip(
+    instrument: TunerInstrument,
+    micError: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val statusColor = if (micError) colors.error else colors.primary
+    Row(
+        modifier = modifier.padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (label in GAUGE_LABELS) {
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .background(statusColor, CircleShape),
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = stringResource(
+                    if (micError) R.string.tuner_status_error else R.string.tuner_listening,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = statusColor,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(instrument.labelRes()),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun NotePanel(
+    reading: NoteReading?,
+    micError: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(
+        modifier = modifier.padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val noteSp = minOf(maxWidth.value * 0.58f, maxHeight.value * 0.52f)
+            .coerceIn(56f, 180f)
+        val octaveSp = (noteSp * 0.22f).coerceIn(18f, 38f)
+        val noteColor = when {
+            reading == null -> colors.onSurfaceVariant.copy(alpha = 0.55f)
+            reading.inTune -> colors.primary
+            else -> colors.onSurface
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.Top,
+            ) {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = reading?.noteName
+                        ?: stringResource(R.string.tuner_note_placeholder),
+                    fontSize = if (reading == null) (noteSp * 0.42f).sp else noteSp.sp,
+                    lineHeight = if (reading == null) {
+                        (noteSp * 0.62f).sp
+                    } else {
+                        (noteSp * 1.0f).sp
+                    },
+                    fontWeight = if (reading == null) FontWeight.Normal else FontWeight.SemiBold,
+                    color = noteColor,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                if (reading != null) {
+                    Text(
+                        text = reading.octave.toString(),
+                        fontSize = octaveSp.sp,
+                        lineHeight = (octaveSp * 1.05f).sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(
+                            start = 4.dp,
+                            top = (noteSp * 0.10f).dp,
+                        ),
+                    )
+                }
+            }
+            if (!micError) {
+                Spacer(Modifier.height(12.dp))
+                TunerStatusPill(reading = reading)
+            }
+            val hint = when {
+                micError -> stringResource(R.string.tuner_error_mic)
+                reading == null -> stringResource(R.string.tuner_hint)
+                else -> null
+            }
+            if (hint != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (micError) colors.error else colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 230.dp),
                 )
             }
         }
     }
 }
 
+@Composable
+private fun TunerStatusPill(reading: NoteReading?) {
+    val colors = MaterialTheme.colorScheme
+    val container = when {
+        reading == null -> colors.surfaceVariant
+        reading.inTune -> colors.primaryContainer
+        else -> colors.secondaryContainer
+    }
+    val content = when {
+        reading == null -> colors.onSurfaceVariant
+        reading.inTune -> colors.onPrimaryContainer
+        else -> colors.onSecondaryContainer
+    }
+    val label = stringResource(
+        when {
+            reading == null -> R.string.tuner_status_waiting
+            reading.inTune -> R.string.tuner_status_in_tune
+            reading.needsTuneUp -> R.string.tuner_status_tune_up
+            else -> R.string.tuner_status_tune_down
+        },
+    )
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = container,
+        contentColor = content,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (reading?.inTune == true) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReadoutRow(
+    reading: NoteReading?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val cents = reading?.cents
+    val rounded = cents?.let { abs(it.roundToInt()) } ?: 0
+    Row(
+        modifier = modifier.padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(
+                R.string.tuner_frequency,
+                reading?.let { formatFrequency(it.frequencyHz) }
+                    ?: stringResource(R.string.placeholder_dash),
+            ),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = pluralStringResource(
+                R.plurals.tuner_cents,
+                rounded,
+                cents?.let { formatCents(it) }
+                    ?: stringResource(R.string.placeholder_dash),
+            ),
+            fontSize = 14.sp,
+            fontWeight = if (cents != null) FontWeight.SemiBold else FontWeight.Normal,
+            color = when {
+                cents == null -> colors.onSurfaceVariant
+                reading.inTune -> colors.primary
+                else -> colors.onSurface
+            },
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun CentsErrorBar(
+    cents: Double?,
+    inTune: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val textMeasurer = rememberTextMeasurer()
+    val axisCaption = stringResource(R.string.tuner_cents_axis)
+    val target = (cents ?: 0.0).coerceIn(-50.0, 50.0).toFloat()
+    val needle by animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = 120, easing = LinearEasing),
+        label = "tuner_needle",
+    )
+    val indicatorAlpha by animateFloatAsState(
+        targetValue = if (cents == null) 0f else 1f,
+        animationSpec = tween(durationMillis = 150),
+        label = "tuner_needle_alpha",
+    )
+    val accent = if (inTune) colors.primary else colors.onSurfaceVariant
+    val surface = colors.surfaceContainerLow
+    val track = colors.outlineVariant
+    val majorTick = colors.outline
+    val minorTick = colors.outlineVariant
+    val labelColor = colors.onSurfaceVariant
+
+    Canvas(modifier = modifier) {
+        val left = 10.dp.toPx()
+        val right = size.width - 10.dp.toPx()
+        val trackWidth = (right - left).coerceAtLeast(1f)
+        val compact = size.height < 48.dp.toPx()
+        val barY = size.height * (if (compact) 0.32f else 0.36f)
+        val barHeight = 4.dp.toPx()
+        val centerX = left + trackWidth / 2f
+
+        drawRoundRect(
+            color = track,
+            topLeft = Offset(left, barY - barHeight / 2f),
+            size = Size(trackWidth, barHeight),
+            cornerRadius = CornerRadius(barHeight / 2f),
+        )
+        for (value in CENT_SCALE_MINOR) {
+            val x = left + (value + 50) / 100f * trackWidth
+            drawLine(
+                color = minorTick,
+                start = Offset(x, barY - barHeight * 1.1f),
+                end = Offset(x, barY + barHeight * 1.1f),
+                strokeWidth = 1.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+        for (value in CENT_SCALE_MAJOR) {
+            val x = left + (value + 50) / 100f * trackWidth
+            val half = if (value == 0) barHeight * 2f else barHeight * 1.6f
+            drawLine(
+                color = majorTick,
+                start = Offset(x, barY - half),
+                end = Offset(x, barY + half),
+                strokeWidth = if (value == 0) 1.3.dp.toPx() else 1.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+        if (indicatorAlpha > 0f) {
+            val needleX = left + (needle + 50f) / 100f * trackWidth
+            val fillStart = minOf(centerX, needleX)
+            val fillWidth = abs(needleX - centerX)
+            if (fillWidth > 0.5f) {
+                drawRoundRect(
+                    color = accent.copy(alpha = indicatorAlpha),
+                    topLeft = Offset(fillStart, barY - barHeight / 2f),
+                    size = Size(fillWidth, barHeight),
+                    cornerRadius = CornerRadius(barHeight / 2f),
+                )
+            }
+            val needleTop = (barY - barHeight * 2.4f).coerceAtLeast(1.dp.toPx())
+            drawLine(
+                color = accent.copy(alpha = indicatorAlpha),
+                start = Offset(needleX, needleTop),
+                end = Offset(needleX, barY + barHeight * 2.2f),
+                strokeWidth = 2.4.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+            drawCircle(
+                color = surface,
+                radius = 3.dp.toPx(),
+                center = Offset(needleX, barY),
+            )
+            drawCircle(
+                color = accent.copy(alpha = indicatorAlpha),
+                radius = 3.dp.toPx(),
+                center = Offset(needleX, barY),
+                style = Stroke(width = 1.6.dp.toPx()),
+            )
+        }
+
+        val labelSize = if (compact) 7.sp else 9.sp
+        val labelStyle = TextStyle(
+            fontSize = labelSize,
+            color = labelColor,
+            fontWeight = FontWeight.Medium,
+        )
+        val labelTop = size.height * (if (compact) 0.60f else 0.56f)
+        for (value in CENT_SCALE_MAJOR) {
+            val layout = textMeasurer.measure(
+                text = CENT_SCALE_LABELS[value] ?: value.toString(),
+                style = labelStyle,
+            )
+            val x = left + (value + 50) / 100f * trackWidth
+            val maxX = (size.width - layout.size.width).coerceAtLeast(0f)
+            drawText(
+                textLayoutResult = layout,
+                topLeft = Offset(
+                    x = (x - layout.size.width / 2f).coerceIn(0f, maxX),
+                    y = labelTop,
+                ),
+            )
+        }
+        if (!compact) {
+            val caption = textMeasurer.measure(
+                text = axisCaption,
+                style = TextStyle(
+                    fontSize = 7.sp,
+                    color = labelColor.copy(alpha = 0.85f),
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 1.sp,
+                ),
+            )
+            drawText(
+                textLayoutResult = caption,
+                topLeft = Offset(
+                    x = (size.width - caption.size.width) / 2f,
+                    y = labelTop + caption.size.height + 1.dp.toPx(),
+                ),
+            )
+        }
+    }
+}
+
+internal const val SIGNAL_SEGMENTS = 11
+
+internal fun signalSegmentCount(confidence: Double?, segments: Int = SIGNAL_SEGMENTS): Int {
+    if (confidence == null || !confidence.isFinite() || segments <= 0) return 0
+    return (confidence.coerceIn(0.0, 1.0) * segments).roundToInt()
+}
+
+private val CENT_SCALE_MAJOR = listOf(-50, -20, 0, 20, 50)
+private val CENT_SCALE_MINOR = listOf(-40, -30, -10, 10, 30, 40)
+private val CENT_SCALE_LABELS = mapOf(
+    -50 to "\u221250",
+    -20 to "\u221220",
+    0 to "0",
+    20 to "+20",
+    50 to "+50",
+)
 @Composable
 private fun TunerPermissionContent(
     blocked: Boolean,
@@ -606,9 +912,7 @@ private fun TunerPermissionContent(
     }
 }
 
-private val GAUGE_LABELS = listOf("\u221250", "0", "+50")
-
-private fun TunerInstrument.labelRes(): Int = when (this) {
+internal fun TunerInstrument.labelRes(): Int = when (this) {
     TunerInstrument.CHROMATIC -> R.string.tuner_instrument_chromatic
     TunerInstrument.GUITAR -> R.string.tuner_instrument_guitar
 }

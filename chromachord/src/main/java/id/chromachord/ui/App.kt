@@ -29,7 +29,10 @@ fun ChromaChordApp(settings: SettingsState) {
     when {
         showTuner -> {
             BackHandler { showTuner = false }
-            TunerScreen(onBack = { showTuner = false })
+            TunerScreen(
+                instrument = settings.tunerInstrument,
+                onBack = { showTuner = false },
+            )
         }
 
         showSettings -> {
