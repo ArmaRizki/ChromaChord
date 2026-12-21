@@ -63,7 +63,11 @@ background. The app icon is `chromachord/store/play-icon-512.png`.
 
 ## Deploying
 
-The folder is ready for any static host:
+The site is deployed automatically to GitHub Pages at
+<https://armarizki.github.io/ChromaChord/> by `.github/workflows/pages.yml`
+whenever changes to `web/` are pushed to `main`.
+
+The folder is also ready for any static host:
 
 - **GitHub Pages:** publish the `web/` directory (for example with a Pages
   workflow or a `gh-pages` branch).
