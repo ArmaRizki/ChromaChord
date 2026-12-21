@@ -27,6 +27,7 @@ ChromaChord membaca berkas audio dan menampilkan akor yang dimainkan, akor demi 
 AKOR PER AKOR
 • Kartu akor besar menunjukkan akor yang sedang berbunyi, diagram gitarnya, dan sisa waktunya.
 • Daftar akor di bawahnya berisi waktu mulai dan durasi tiap akor; ketuk satu baris untuk melompat ke sana.
+• Tekan tombol putar di kartu akor atau baris daftar untuk mendengar pratinjau singkat akor itu sesuai diagram dan capo.
 • Tekan lama sebuah akor untuk mengganti namanya, memotongnya jadi dua, atau menggabungkannya.
 • Diagram gitar untuk setiap akor, dicari saat itu juga, bukan dari tabel tetap.
 
@@ -75,6 +76,11 @@ Deteksi akor memakai model lv-chordia (MIT) lewat ONNX Runtime (MIT), dengan pus
 ## Yang baru di versi ini (maks. 500)
 
 ``` 
+Versi 1.3.0
+• Layar analisis kini menampilkan persentase dan bilah progres bertahap, bukan spinner dan penghitung detik
+• Tombol putar di kartu dan daftar akor membunyikan pratinjau akor sintetis sesuai diagram dan capo
+• Segmen tanpa akor ditulis "No chord" alih-alih singkatan N.C.
+
 Versi 1.2.2
 • Meter input kini mengukur level audio nyata dalam dB, lengkap dengan angka dB dan 20 segmen
 • Batas kiri dan kanan layar Tuner dihapus jadi satu kolom penuh

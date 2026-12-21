@@ -12,7 +12,7 @@ analisis yang sudah tersimpan di cache tidak menjalankan model lagi.
 
 - Ponsel Android 11 ke atas dengan `arm64-v8a` (hampir semua ponsel sejak 2017).
 - USB debugging aktif, dan `adb` bisa melihat perangkat (`adb devices`).
-- `dist/ChromaChord-1.1.9-release.apk` — build arm64-only, bukan `-PallAbis`.
+- `dist/ChromaChord-1.3.0-release.apk` — build arm64-only, bukan `-PallAbis`.
 - Berkas uji dari `chordcore/fixtures/` (dibuat ulang dengan
   `cargo run -p ct-cli --example synth` kalau belum ada).
 
@@ -36,9 +36,9 @@ powershell -ExecutionPolicy Bypass -File tools\check-arm64.ps1
 ```
 
 Skrip memasang APK, memastikan `primaryCpuAbi=arm64-v8a`, membersihkan log,
-membuka aplikasi, lalu memantau sendiri: waktu analisis dari penghitung "N detik"
-di layar dan puncak memori PSS. Yang tetap manual hanya memilih berkas, karena
-pemilih berkas adalah UI sistem.
+membuka aplikasi, lalu memantau sendiri: persentase analisis di layar dan
+puncak memori PSS. Yang tetap manual hanya memilih berkas, karena pemilih
+berkas adalah UI sistem.
 
 ## 3. Yang harus cocok
 
@@ -56,6 +56,8 @@ pemilih berkas adalah UI sistem.
 | Capo 7 | Label berubah jadi `7`, tidak ada crash |
 | Dialog lisensi | Terbuka dari Setelan › Tentang › Lisensi, teksnya terbaca |
 | Putar lagu | Playhead bergerak; ketuk baris akor mana pun untuk melompat ke situ |
+| Progres analisis | Bilah dan persentase naik bertahap sampai 100%, lalu bagan akor muncul |
+| Pratinjau akor | Tombol putar di kartu/baris membunyikan strum singkat; segmen `No chord` tanpa tombol putar |
 | Loop dua akor | Tekan loop, ketuk akor kedua: pemutar kembali ke awal rentang terus-menerus |
 | Kecepatan dari menu | Pilih 0,75×: tempo turun, nada tidak berubah; menu menandai pilihan dengan centang |
 | Kecepatan khusus | Pilih "Kecepatan khusus…", geser ke 1,35×, tekan Pakai: angka di tombol ikut berubah |

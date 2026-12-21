@@ -74,9 +74,11 @@ with the `load-dynamic` feature and looks for that library by bare name, so
 ### R8
 
 The release build is minified and its resources shrunk: dex drops from 21 MB
-to 1.8 MB, and the final release APK is 26 MB. Only one rule is needed —
-`NativeBridge` is called from C by name, so its native methods must not be
-renamed (`proguard-rules.pro`).
+to 1.8 MB, and the final release APK is 26 MB. `NativeBridge` is called from C
+by name, so its native methods must not be renamed; the analysis progress
+callback is also reached through its interface method name, so
+`proguard-rules.pro` keeps `AnalysisProgressCallback` and its `onProgress`
+implementations (see that file for the exact rules).
 
 R8 cannot be tested through a release build on the x86_64 emulator, so that
 path is tested with `-PminifyDebug`, which turns the same R8 configuration on
@@ -209,9 +211,9 @@ enough for `minSdk 30`, and re-signing would drop the
 
 | File | Contents |
 | --- | --- |
-| `dist/ChromaChord-1.2.2-release.apk` | 26.5 MB, arm64-v8a only, signed |
-| `dist/ChromaChord-1.2.2-release.aab` | 27.3 MB, for Play Store |
-| `dist/mapping-1.2.2/mapping.txt` | 26.3 MB, deobfuscation map for R8 crash reports |
+| `dist/ChromaChord-1.3.0-release.apk` | 26.5 MB, arm64-v8a only, signed |
+| `dist/ChromaChord-1.3.0-release.aab` | 27.3 MB, for Play Store |
+| `dist/mapping-1.3.0/mapping.txt` | 26.5 MB, deobfuscation map for R8 crash reports |
 
 `mapping.txt` must be uploaded with every AAB; without it, release stack
 traces contain only obfuscated class names. Maps are stored per version in

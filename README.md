@@ -28,8 +28,11 @@ are in [`chromachord/design/`](chromachord/design/).
 
 Included, as needed:
 
-- chord analysis from a user-picked audio file (SAF), with no upload
-- large chord card + chord list with start times and durations, playhead during playback
+- chord analysis from a user-picked audio file (SAF), with no upload, and a
+  determinate progress bar with real pipeline stages
+- large chord card + chord list with start times and durations, playhead during
+  playback, and a short synthesized chord preview from the play button on the
+  card or any chord row
 - range loop across chords and playback speed from the menu, or custom speed 0.25×–2×, without changing pitch
 - guitar chord diagrams (voicings searched at runtime, not bundled)
 - transpose −6..+6 which also shifts audio pitch, capo 0..7 which shifts chord names, chord simplification, on-bass chords
@@ -81,9 +84,9 @@ measurements, and design decisions are in [`chordcore/README.md`](chordcore/READ
 
 | File | Size | For |
 | --- | --- | --- |
-| `ChromaChord-1.2.2-release.apk` | 26.5 MB | sideload on phone (arm64), signed |
-| `ChromaChord-1.2.2-release.aab` | 27.3 MB | upload to Play Store |
-| `mapping-1.2.2/mapping.txt` | 26.3 MB | deobfuscation for release crash reports |
+| `ChromaChord-1.3.0-release.apk` | 26.5 MB | sideload on phone (arm64), signed |
+| `ChromaChord-1.3.0-release.aab` | 27.3 MB | upload to Play Store |
+| `mapping-1.3.0/mapping.txt` | 26.5 MB | deobfuscation for release crash reports |
 
 Release builds are signed with `chromachord-upload.jks` at the repo root. That
 key must be backed up; see the signing section in
@@ -109,8 +112,8 @@ reservation that no data is collected.
 ## Tests
 
 ```powershell
-.\gradlew.bat :chromachord:testDebugUnitTest    # 103 Kotlin tests, no device
-cd chordcore; cargo test --workspace      # 117 Rust tests
+.\gradlew.bat :chromachord:testDebugUnitTest    # 114 Kotlin tests, no device
+cd chordcore; cargo test --workspace      # 156 Rust tests
 ```
 
 ## Version control
@@ -131,7 +134,7 @@ Not tracked, because they can be rebuilt or are secret:
 
 Those excluded fixtures are made with `cargo run -p ct-cli --example synth`;
 `cargo test --workspace` does not need them, so a fresh clone can still run the
-117 Rust tests. One exception: `fixtures/song-300s.json` is committed (32 KB)
+156 Rust tests. One exception: `fixtures/song-300s.json` is committed (32 KB)
 because the Kotlin `ReportTest` parses it as a JSON contract, and that test has
 to run in a fresh clone without the ONNX model.
 
@@ -142,7 +145,7 @@ used as rollback points.
 A built APK records its source commit in
 `META-INF/version-control-info.textproto`; that is how binaries in `dist/` are
 verified to come from the intended revision. The artifacts in `dist/` are
-currently built from the commit tagged `v1.2.2`.
+currently built from the commit tagged `v1.3.0`.
 
 ## Third-party licenses
 

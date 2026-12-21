@@ -1,20 +1,20 @@
 # Uji APK rilis arm64 di ponsel ARM fisik.
 #
 # Skrip ini memasang APK, memastikan proses benar-benar memakai arm64-v8a,
-# lalu memantau analisis: waktu yang ditampilkan aplikasi dan puncak memori.
+# lalu memantau analisis: persentase yang ditampilkan aplikasi dan puncak memori.
 # Aplikasi tidak bisa diotomasi sepenuhnya karena pemilihan berkas lewat
 # pemilih sistem, jadi satu langkah tetap manual.
 #
 # Pakai:
 #   powershell -ExecutionPolicy Bypass -File tools\check-arm64.ps1
-#   powershell -ExecutionPolicy Bypass -File tools\check-arm64.ps1 -Apk dist\ChromaChord-1.1.9-release.apk -TimeoutSec 600
+#   powershell -ExecutionPolicy Bypass -File tools\check-arm64.ps1 -Apk dist\ChromaChord-1.3.0-release.apk -TimeoutSec 600
 #
 # Syarat: adb ada di PATH atau di %LOCALAPPDATA%\Android\Sdk\platform-tools,
 # ponsel tersambung dengan USB debugging aktif, dan berkas uji BELUM pernah
 # dianalisis (analisis yang tersimpan di cache tidak menjalankan model lagi).
 
 param(
-    [string]$Apk = "dist\ChromaChord-1.1.9-release.apk",
+    [string]$Apk = "dist\ChromaChord-1.3.0-release.apk",
     [int]$TimeoutSec = 420,
     [int]$IntervalSec = 3
 )
@@ -74,7 +74,7 @@ Write-Host ""
 Write-Host "Skrip memantau sendiri: berhenti saat 'akor' muncul atau setelah $TimeoutSec detik."
 Write-Host ""
 
-$maxElapsed = -1
+$maxPercent = -1
 $peakPssKb = 0
 $done = $false
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -89,20 +89,20 @@ while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec) {
         if ($pss -gt $peakPssKb) { $peakPssKb = $pss }
     }
 
-    # Waktu: penghitung "N detik" di layar analisis.
+    # Persentase: angka "NN%" di layar analisis.
     & $adb shell uiautomator dump /sdcard/cc-dump.xml 2>&1 | Out-Null
     & $adb shell cat /sdcard/cc-dump.xml > $tmp 2>&1
     if ((Test-Path $tmp) -and (Get-Item $tmp).Length -gt 0) {
         $xml = [System.IO.File]::ReadAllText($tmp, [System.Text.Encoding]::UTF8)
-        $sec = [regex]::Match($xml, 'text="(\d+) detik"')
-        if ($sec.Success) {
-            $v = [int]$sec.Groups[1].Value
-            if ($v -gt $maxElapsed) { $maxElapsed = $v }
+        $pct = [regex]::Match($xml, 'text="(\d+)%"')
+        if ($pct.Success) {
+            $v = [int]$pct.Groups[1].Value
+            if ($v -gt $maxPercent) { $maxPercent = $v }
         }
-        if ($xml -match 'akor' -and $maxElapsed -ge 0) { $done = $true; break }
+        if ($xml -match 'akor' -and $maxPercent -ge 0) { $done = $true; break }
     }
 
-    $state = if ($maxElapsed -ge 0) { "analisis $maxElapsed s" } else { "menunggu berkas dipilih" }
+    $state = if ($maxPercent -ge 0) { "analisis $maxPercent%" } else { "menunggu berkas dipilih" }
     Write-Host ("   [{0,4:N0}s] {1,-28} puncak PSS {2,6:N0} MB" -f $sw.Elapsed.TotalSeconds, $state, ($peakPssKb / 1024))
     Start-Sleep -Seconds $IntervalSec
 }
@@ -112,9 +112,9 @@ $sw.Stop()
 Write-Host ""
 Write-Host "== 5. Hasil =="
 if ($done) {
-    Write-Host ("   analisis selesai: {0} detik (dari penghitung di layar)" -f $maxElapsed)
-} elseif ($maxElapsed -ge 0) {
-    Write-Host ("   analisis berjalan minimal {0} detik, belum selesai saat batas waktu" -f $maxElapsed)
+    Write-Host ("   analisis selesai: terlihat sampai {0}% (dari layar)" -f $maxPercent)
+} elseif ($maxPercent -ge 0) {
+    Write-Host ("   analisis berjalan minimal {0}%, belum selesai saat batas waktu" -f $maxPercent)
 } else {
     Write-Host "   tidak ada analisis terdeteksi (berkas tidak dipilih, atau sudah di-cache)"
 }
