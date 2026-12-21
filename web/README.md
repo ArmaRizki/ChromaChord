@@ -18,8 +18,8 @@ python -m http.server 8080 --directory web
 - Responsive light/dark landing page with the same section flow and motion as
   LocalSend: hero with an Android phone mockup, stats, features, a dedicated
   chromatic tuner section with a tuner mockup, animated "How It Works" steps,
-  "Built With", community links, live chord preview, FAQ, and footer. The logo
-  and app icon come from the Android APK's wordmark.
+  "Built With", community links, FAQ, and footer. The logo and app icon come
+  from the Android APK's wordmark.
 - Every download button points to
   <https://github.com/ArmaRizki/ChromaChord/releases/latest>, which redirects
   to the latest GitHub Release (currently `v1.3.0`).
@@ -28,9 +28,6 @@ python -m http.server 8080 --directory web
   remembered in `localStorage`.
 - Theme toggle that follows `prefers-color-scheme` until the visitor picks a
   theme, also remembered in `localStorage`.
-- Interactive Web Audio chord preview (C, G, Am, F) generated in the browser,
-  with SVG guitar diagrams that redraw for each chord. No audio is sent
-  anywhere.
 - `prefers-reduced-motion` support and keyboard/Escape handling for menus.
 
 ## Files
@@ -39,7 +36,7 @@ python -m http.server 8080 --directory web
 | --- | --- |
 | `index.html` | Page markup and inline SVG icons |
 | `css/style.css` | Theme tokens, layout, animations, responsive rules |
-| `js/main.js` | Translations, theme/language/menu logic, chord preview synth |
+| `js/main.js` | Translations, theme/language/menu logic |
 | `assets/logo.png` | Transparent ChromaChord wordmark (from the APK logo) used in the navbar and footer |
 | `assets/icon.png` | ChromaChord app icon (from the APK/store icon) used in the install step and as touch icon |
 | `favicon.png` | Browser tab icon made from the wordmark |
@@ -63,8 +60,6 @@ background. The app icon is `chromachord/store/play-icon-512.png`.
   changes, update the links in `index.html`.
 - **Release version on the stats card:** the hero stats card shows `1.3.0` as
   static text; update it with each release if desired.
-- **Tuner/demo chord data:** `CHORDS` in `js/main.js` holds the frequencies and
-  guitar fret shapes used by the live preview.
 
 ## Deploying
 

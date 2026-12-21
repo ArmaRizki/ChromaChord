@@ -23,7 +23,6 @@
 
       nav_features: 'Features',
       nav_tuner: 'Tuner',
-      nav_demo: 'Demo',
       nav_community: 'Community',
       download: 'Download',
       lang_not_found: 'No languages found.',
@@ -75,12 +74,6 @@
       social_issues: 'Issue Tracker',
       social_readme: 'Documentation',
 
-      demo_badge: 'Live chord preview',
-      demo_title: 'Hear the chord before you play it.',
-      demo_text: 'Tap a chord to strum a short preview, just like the play button on the chord card and every chord row in the app.',
-      demo_hint: 'Plays in your browser. No audio leaves your device.',
-      demo_mini_sub: 'Chord preview',
-
       faq_title: 'Frequently Asked Questions',
       q1: 'Is it really free?',
       a1: 'Yes. ChromaChord is free and open source. There are no ads, no subscriptions, and no tracking.',
@@ -109,7 +102,6 @@
 
       nav_features: 'Fitur',
       nav_tuner: 'Tuner',
-      nav_demo: 'Demo',
       nav_community: 'Komunitas',
       download: 'Unduh',
       lang_not_found: 'Bahasa tidak ditemukan.',
@@ -160,12 +152,6 @@
       social_releases: 'Rilis',
       social_issues: 'Pelacak Masalah',
       social_readme: 'Dokumentasi',
-
-      demo_badge: 'Pratinjau akor langsung',
-      demo_title: 'Dengar akornya sebelum kamu memainkannya.',
-      demo_text: 'Ketuk akor untuk memetik pratinjau singkat, sama seperti tombol putar di kartu akor dan setiap baris akor di aplikasi.',
-      demo_hint: 'Diputar di perambanmu. Tidak ada audio yang meninggalkan perangkatmu.',
-      demo_mini_sub: 'Pratinjau akor',
 
       faq_title: 'Pertanyaan yang Sering Diajukan',
       q1: 'Apakah benar-benar gratis?',
@@ -475,192 +461,7 @@
   }
 
   /* ------------------------------------------------------------------ *
-   *  Live chord preview (Web Audio + SVG diagrams)
-   * ------------------------------------------------------------------ */
-  const CHORDS = {
-    C: {
-      notes: [261.63, 329.63, 392.0, 523.25],
-      main: { base: 1, frets: [-1, 3, 2, 0, 1, 0] },
-      alt: { base: 8, frets: [8, 10, 10, 9, 8, 8] },
-    },
-    G: {
-      notes: [196.0, 246.94, 293.66, 392.0],
-      main: { base: 1, frets: [3, 2, 0, 0, 0, 3] },
-      alt: { base: 3, frets: [3, 5, 5, 4, 3, 3] },
-    },
-    Am: {
-      notes: [220.0, 261.63, 329.63, 440.0],
-      main: { base: 1, frets: [-1, 0, 2, 2, 1, 0] },
-      alt: { base: 5, frets: [5, 7, 7, 5, 5, 5] },
-    },
-    F: {
-      notes: [174.61, 220.0, 261.63, 349.23],
-      main: { base: 1, frets: [-1, -1, 3, 2, 1, 1] },
-      alt: { base: 1, frets: [1, 3, 3, 2, 1, 1] },
-    },
-  };
-
-  const demoButtons = Array.from(document.querySelectorAll('.demo-chord-btn'));
-  const demoActiveChord = document.getElementById('demoActiveChord');
-  const demoDiagram1 = document.getElementById('demoDiagram1');
-  const demoDiagram2 = document.getElementById('demoDiagram2');
-  const demoEq = document.getElementById('demoEq');
-
-  function diagramMarkup(frets, base) {
-    const x0 = 22;
-    const dx = 20;
-    const y0 = 30;
-    const dy = 23;
-    const w = 100;
-    const h = 115;
-    let s = '<g fill="none" stroke="currentColor" stroke-linecap="round">';
-
-    for (let i = 0; i < 6; i += 1) {
-      s += `<line x1="${x0 + i * dx}" y1="${y0}" x2="${x0 + i * dx}" y2="${y0 + h}" stroke-width="1.4" opacity=".55"/>`;
-    }
-    for (let j = 0; j < 6; j += 1) {
-      if (j === 0) {
-        s += `<line x1="${x0}" y1="${y0 + j * dy}" x2="${x0 + w}" y2="${y0 + j * dy}" stroke-width="3" opacity=".85"/>`;
-      } else {
-        s += `<line x1="${x0}" y1="${y0 + j * dy}" x2="${x0 + w}" y2="${y0 + j * dy}" stroke-width="1.3" opacity=".5"/>`;
-      }
-    }
-    s += '</g>';
-
-    if (base > 1) {
-      s += `<text x="3" y="${y0 + 15}" fill="currentColor" opacity=".7" font-size="12" font-weight="600" font-family="Inter, sans-serif">${base}fr</text>`;
-    }
-
-    for (let si = 0; si < 6; si += 1) {
-      const f = frets[si];
-      const cx = x0 + si * dx;
-      if (f === 0) {
-        s += `<circle cx="${cx}" cy="13" r="4.4" fill="none" stroke="currentColor" stroke-width="1.7" opacity=".8"/>`;
-      } else if (f === -1) {
-        s += `<path d="M${cx - 4} 9 L${cx + 4} 17 M${cx + 4} 9 L${cx - 4} 17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".7"/>`;
-      } else {
-        const fy = y0 + (f - base + 0.5) * dy;
-        s += `<circle cx="${cx}" cy="${fy}" r="6" fill="var(--accent-primary)" stroke="none"/>`;
-      }
-    }
-    return s;
-  }
-
-  let audioCtx = null;
-
-  function getAudioContext() {
-    const Ctor = window.AudioContext || window.webkitAudioContext;
-    if (!Ctor) return null;
-    if (!audioCtx) audioCtx = new Ctor();
-    if (audioCtx.state === 'suspended') {
-      try { audioCtx.resume(); } catch (_) { /* ignore */ }
-    }
-    return audioCtx;
-  }
-
-  function strumChord(name) {
-    const chord = CHORDS[name];
-    const ctx = getAudioContext();
-    if (!chord || !ctx) return 0;
-
-    const startAt = ctx.currentTime + 0.03;
-    const master = ctx.createGain();
-    master.gain.value = 0.6;
-
-    // Gentle soft-clip to keep the summed strum warm.
-    let output = master;
-    if (typeof ctx.createDynamicsCompressor === 'function') {
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -18;
-      comp.knee.value = 22;
-      comp.ratio.value = 4;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.22;
-      master.connect(comp);
-      comp.connect(ctx.destination);
-    } else {
-      master.connect(ctx.destination);
-    }
-
-    const stagger = 0.075;
-    const decay = 2.1;
-    chord.notes.forEach((freq, index) => {
-      const t0 = startAt + index * stagger;
-      const voiceGain = ctx.createGain();
-      const lowpass = ctx.createBiquadFilter();
-      lowpass.type = 'lowpass';
-      lowpass.Q.value = 0.9;
-      lowpass.frequency.setValueAtTime(3400, t0);
-      lowpass.frequency.exponentialRampToValueAtTime(1300, t0 + 1.25);
-
-      lowpass.connect(voiceGain);
-      voiceGain.connect(master);
-
-      const osc1 = ctx.createOscillator();
-      osc1.type = 'triangle';
-      osc1.frequency.setValueAtTime(freq, t0);
-
-      const osc2 = ctx.createOscillator();
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(freq * 2.004, t0);
-      const harmonic = ctx.createGain();
-      harmonic.gain.setValueAtTime(0.24, t0);
-      harmonic.gain.exponentialRampToValueAtTime(0.04, t0 + decay);
-
-      osc1.connect(lowpass);
-      osc2.connect(harmonic);
-      harmonic.connect(lowpass);
-
-      voiceGain.gain.setValueAtTime(0.0001, t0);
-      voiceGain.gain.exponentialRampToValueAtTime(0.18, t0 + 0.012);
-      voiceGain.gain.exponentialRampToValueAtTime(0.055, t0 + 0.4);
-      voiceGain.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
-
-      osc1.start(t0);
-      osc2.start(t0);
-      osc1.stop(t0 + decay + 0.05);
-      osc2.stop(t0 + decay + 0.05);
-    });
-
-    return Math.round((chord.notes.length * stagger + 1.1) * 1000);
-  }
-
-  let demoResetTimer = null;
-
-  function setActiveDemoChord(name) {
-    const chord = CHORDS[name];
-    if (!chord) return;
-    if (demoActiveChord) demoActiveChord.textContent = name;
-    if (demoDiagram1) demoDiagram1.innerHTML = diagramMarkup(chord.main.frets, chord.main.base);
-    if (demoDiagram2) demoDiagram2.innerHTML = diagramMarkup(chord.alt.frets, chord.alt.base);
-  }
-
-  function highlightDemoButton(button) {
-    demoButtons.forEach((btn) => btn.classList.toggle('playing', btn === button));
-  }
-
-  demoButtons.forEach((button) => {
-    button.addEventListener('click', () => {
-      const name = button.getAttribute('data-chord');
-      if (!CHORDS[name]) return;
-
-      setActiveDemoChord(name);
-      highlightDemoButton(button);
-      if (demoEq) demoEq.classList.add('playing');
-
-      const activeMs = strumChord(name) || 1100;
-
-      if (demoResetTimer) window.clearTimeout(demoResetTimer);
-      demoResetTimer = window.setTimeout(() => {
-        highlightDemoButton(null);
-        if (demoEq) demoEq.classList.remove('playing');
-      }, activeMs);
-    });
-  });
-
-  /* ------------------------------------------------------------------ *
    *  Init
    * ------------------------------------------------------------------ */
-  setActiveDemoChord('C');
   applyLanguage(detectLanguage(), false);
 })();

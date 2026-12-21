@@ -83,7 +83,7 @@ body {
 }
 
 .btn, .card, .footer, .mobile-menu, .mobile-toggle, .nav-action-btn, .navbar,
-.theme-toggle, .lang-dropdown, .lang-search-input, .demo-chord-btn, .live-demo-visual .demo-mini-card {
+.theme-toggle, .lang-dropdown, .lang-search-input {
   transition: background-color .28s ease, color .28s ease, border-color .28s ease, box-shadow .28s ease, filter .28s ease, transform var(--transition-fast);
 }
 
@@ -146,7 +146,7 @@ button { font: inherit; }
   padding: 30px;
   transition: var(--transition-slow);
 }
-.card:hover:not(.feature-card):not(.community-card):not(.step-visual):not(.stats .card):not(.demo-stage):not(.faq-item) {
+.card:hover:not(.feature-card):not(.community-card):not(.step-visual):not(.stats .card):not(.faq-item) {
   transform: translateY(-5px);
 }
 
@@ -604,58 +604,8 @@ button { font: inherit; }
 .tuner-meter i:nth-child(9) { height: 52%; }
 .tuner-dbfs { font-size: .72rem; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; margin-bottom: 1px; }
 
-/* Interactive demo + FAQ */
-.video-container { border-radius: 24px; height: 0; margin-bottom: 80px; padding-bottom: 46%; position: relative; overflow: hidden; background: linear-gradient(135deg, var(--bg-card), var(--surface-gradient-end)); border: 1px solid var(--border-color); }
-.live-demo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 36px; padding: 42px 56px; overflow: hidden; }
-.live-demo::before { content: ""; position: absolute; width: 420px; height: 420px; border-radius: 50%; right: -100px; top: -160px; background: radial-gradient(circle, color-mix(in srgb, var(--accent-primary) 22%, transparent), transparent 68%); pointer-events: none; }
-.live-demo-copy { flex: 1; min-width: 0; position: relative; z-index: 1; }
-.live-demo-copy .badge, .tuner-copy .badge { background: var(--button-bg); color: var(--button-text); border-radius: 40px; margin-bottom: 16px; padding: 6px 16px; font-size: .82rem; font-weight: 600; display: inline-block; }
-.live-demo-copy h3 { font-size: 2.1rem; letter-spacing: -.5px; margin-bottom: 12px; }
-.live-demo-copy p { color: var(--text-muted); font-size: 1rem; max-width: 470px; margin-bottom: 22px; }
-.demo-chords { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
-.demo-chord-btn {
-  cursor: pointer;
-  border: 1px solid var(--border-color);
-  background: var(--bg-dark);
-  color: var(--text-main);
-  border-radius: 16px;
-  min-width: 76px;
-  padding: 10px 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-}
-.demo-chord-btn .dc-name { font-size: 1.15rem; font-weight: 750; line-height: 1.2; }
-.demo-chord-btn .dc-sub { font-size: .7rem; color: var(--text-muted); font-weight: 500; letter-spacing: .2px; }
-.demo-chord-btn:hover, .demo-chord-btn.playing { background: var(--button-bg); color: var(--button-text); border-color: var(--button-bg); transform: translateY(-2px); }
-.demo-chord-btn:hover .dc-sub, .demo-chord-btn.playing .dc-sub { color: inherit; opacity: .72; }
-.demo-hint { color: var(--text-muted); font-size: .8rem; display: block; }
-.live-demo-visual { flex-shrink: 0; position: relative; z-index: 1; }
-.demo-mini-card {
-  width: 250px;
-  border-radius: 22px;
-  background: var(--bg-dark);
-  border: 1px solid var(--border-color);
-  padding: 18px 20px;
-  box-shadow: 0 18px 40px rgba(6, 34, 47, .14);
-}
-.demo-mini-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.demo-active-chord { font-size: 3rem; font-weight: 800; line-height: 1; letter-spacing: -1.5px; }
-.demo-mini-sub { color: var(--text-muted); font-size: .74rem; margin-top: 6px; }
-.demo-mini-diagrams { display: flex; gap: 6px; }
-.demo-mini-diagrams svg { width: 72px; height: 82px; }
-.demo-eq { display: flex; align-items: flex-end; gap: 4px; height: 22px; margin-top: 14px; }
-.demo-eq i { width: 4px; border-radius: 2px; background: var(--accent-primary); height: 30%; opacity: .45; }
-.demo-eq.playing i { animation: eq 700ms ease-in-out infinite alternate; opacity: 1; }
-.demo-eq i:nth-child(2) { height: 65%; animation-delay: 90ms; }
-.demo-eq i:nth-child(3) { height: 100%; animation-delay: 180ms; }
-.demo-eq i:nth-child(4) { height: 55%; animation-delay: 270ms; }
-.demo-eq i:nth-child(5) { height: 80%; animation-delay: 360ms; }
-.demo-eq i:nth-child(6) { height: 40%; animation-delay: 450ms; }
-.demo-eq i:nth-child(7) { height: 70%; animation-delay: 540ms; }
-@keyframes eq { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
-
+/* Tuner badge + FAQ */
+.tuner-copy .badge { background: var(--button-bg); color: var(--button-text); border-radius: 40px; margin-bottom: 16px; padding: 6px 16px; font-size: .82rem; font-weight: 600; display: inline-block; }
 .faq-container h2.section-title { margin-bottom: 0; }
 .faq-list { flex-direction: column; gap: 15px; max-width: 800px; margin: 40px auto 0; display: flex; }
 .faq-item { padding: 0; }
@@ -684,20 +634,12 @@ button { font: inherit; }
   .nav-links { margin-left: 32px; gap: 24px; }
   .card-grid { grid-template-columns: repeat(2, 1fr); }
   .footer-grid { grid-template-columns: 1fr; }
-  .live-demo { padding: 32px 36px; }
-  .live-demo-copy h3 { font-size: 1.75rem; }
-  .demo-mini-card { width: 220px; }
   .tuner-panel { padding: 36px 40px; gap: 36px; }
   .tuner-copy h2 { font-size: 1.8rem; }
   .tuner-card { width: 280px; }
 }
 
 @media (max-width: 900px) {
-  .video-container { height: auto; padding-bottom: 0; }
-  .live-demo { position: relative; flex-direction: column; align-items: stretch; gap: 28px; padding: 36px 28px; }
-  .live-demo-visual { display: flex; justify-content: center; }
-  .demo-mini-card { width: 100%; max-width: 340px; }
-  .live-demo-copy p { max-width: none; }
   .tuner-panel { grid-template-columns: 1fr; padding: 36px 28px; gap: 32px; }
   .tuner-copy > p { max-width: none; }
   .tuner-card { width: 100%; max-width: 340px; }
@@ -748,8 +690,6 @@ button { font: inherit; }
   .tuner-copy h2 { font-size: 1.55rem; }
   .tuner-card { padding: 18px 20px; }
   .tuner-note { font-size: 3.2rem; }
-  .demo-chord-btn { min-width: 68px; padding: 9px 12px; }
-  .live-demo-copy h3 { font-size: 1.55rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
