@@ -16,9 +16,10 @@ python -m http.server 8080 --directory web
 ## What is included
 
 - Responsive light/dark landing page with the same section flow and motion as
-  LocalSend: hero with an Android phone mockup, stats, features, animated
-  "How It Works" steps, "Built With", community links, live chord preview,
-  FAQ, and footer. The logo and app icon come from the Android APK's wordmark.
+  LocalSend: hero with an Android phone mockup, stats, features, a dedicated
+  chromatic tuner section with a tuner mockup, animated "How It Works" steps,
+  "Built With", community links, live chord preview, FAQ, and footer. The logo
+  and app icon come from the Android APK's wordmark.
 - Every download button points to
   <https://github.com/ArmaRizki/ChromaChord/releases/latest>, which redirects
   to the latest GitHub Release (currently `v1.3.0`).
