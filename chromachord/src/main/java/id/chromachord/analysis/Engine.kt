@@ -2,6 +2,7 @@ package id.chromachord.analysis
 
 import android.content.Context
 import id.chromachord.data.AssetInstaller
+import id.chromachord.native.AnalysisProgressCallback
 import id.chromachord.native.NativeBridge
 
 /**
@@ -28,9 +29,13 @@ object Engine {
         count: Int,
         sampleRate: Int,
         channels: Int,
+        onProgress: ((stage: Int, fraction: Float) -> Unit)? = null,
     ): String {
         ensure(context)
-        return NativeBridge.analyzePcm16(samples, count, sampleRate, channels)
+        val callback = onProgress?.let { report ->
+            AnalysisProgressCallback { stage, fraction -> report(stage, fraction) }
+        }
+        return NativeBridge.analyzePcm16(samples, count, sampleRate, channels, callback)
     }
 
     fun arrange(

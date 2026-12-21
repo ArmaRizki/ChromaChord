@@ -42,10 +42,24 @@ struct BranchOutput {
 ///
 /// `pcm` must be finite mono `f32` at 22050 Hz with at least two samples.
 pub fn hybrid_cqt(pcm: &[f32], plan: &Plan) -> Cqt {
+    hybrid_cqt_with_progress(pcm, plan, &mut |_| {})
+}
+
+/// Run the full hybrid CQT, reporting how much of the work is done.
+///
+/// The callback receives a fraction in `0..=1`. It is called once per frame,
+/// so a caller that crosses a process or JNI boundary should throttle it.
+pub fn hybrid_cqt_with_progress(
+    pcm: &[f32],
+    plan: &Plan,
+    progress: &mut dyn FnMut(f32),
+) -> Cqt {
     assert!(pcm.len() >= 2, "CQT needs at least two samples");
 
     let last_stage = plan.last_stage();
     let decimator = Decimator2::default_quality();
+
+    progress(0.0);
 
     // signals[0] is the input; signals[k] is k decimations down.
     let mut signals: Vec<Vec<f32>> = Vec::with_capacity(last_stage + 1);
@@ -53,16 +67,33 @@ pub fn hybrid_cqt(pcm: &[f32], plan: &Plan) -> Cqt {
     for stage in 1..=last_stage {
         let next = decimator.process(&signals[stage - 1]);
         signals.push(next);
+        // Decimation is deliberately a small slice of the bar: the branch
+        // transforms below are where nearly all of the time goes.
+        progress(0.1 * stage as f32 / last_stage as f32);
     }
 
-    let outputs: Vec<BranchOutput> = plan
+    let branch_frames: Vec<usize> = plan
         .branches
         .iter()
-        .map(|branch| {
-            let signal = &signals[branch.stage];
-            transform_branch(signal, branch)
-        })
+        .map(|branch| 1 + signals[branch.stage].len() / branch.hop)
         .collect();
+    let total_frames: usize = branch_frames.iter().sum();
+
+    let mut done_frames = 0usize;
+    let mut outputs: Vec<BranchOutput> = Vec::with_capacity(plan.branches.len());
+    for (branch, _) in plan.branches.iter().zip(branch_frames.iter()) {
+        let signal = &signals[branch.stage];
+        let output = transform_branch(signal, branch, &mut || {
+            done_frames += 1;
+            let fraction = if total_frames == 0 {
+                0.1
+            } else {
+                0.1 + 0.9 * done_frames as f32 / total_frames as f32
+            };
+            progress(fraction);
+        });
+        outputs.push(output);
+    }
 
     let frames = outputs.iter().map(|o| o.frames).min().unwrap_or(0);
     let mut data = vec![0.0f32; frames * BINS];
@@ -76,6 +107,8 @@ pub fn hybrid_cqt(pcm: &[f32], plan: &Plan) -> Cqt {
         }
     }
 
+    progress(1.0);
+
     Cqt {
         data,
         frames,
@@ -83,7 +116,11 @@ pub fn hybrid_cqt(pcm: &[f32], plan: &Plan) -> Cqt {
     }
 }
 
-fn transform_branch(signal: &[f32], branch: &Branch) -> BranchOutput {
+fn transform_branch(
+    signal: &[f32],
+    branch: &Branch,
+    on_frame: &mut dyn FnMut(),
+) -> BranchOutput {
     let frames = 1 + signal.len() / branch.hop;
     let mut data = vec![0.0f32; frames * branch.rows];
 
@@ -146,6 +183,8 @@ fn transform_branch(signal: &[f32], branch: &Branch) -> BranchOutput {
 
             data[t * branch.rows + row] = re.hypot(im);
         }
+
+        on_frame();
     }
 
     BranchOutput {
@@ -244,6 +283,33 @@ mod tests {
         assert!(
             peak.abs_diff(expected) <= 1,
             "peak bin {peak}, expected about {expected}"
+        );
+    }
+
+    #[test]
+    fn progress_is_monotonic_and_finishes_at_one() {
+        let Some(dir) = plan_dir() else {
+            eprintln!("assets missing; skipping");
+            return;
+        };
+        let store = PlanStore::open(dir).unwrap();
+        let plan = store.load_by_bin(50).unwrap();
+        let pcm = sine(440.0, 1.0);
+        let mut seen = Vec::new();
+        let cqt = hybrid_cqt_with_progress(&pcm, &plan, &mut |fraction| {
+            seen.push(fraction);
+        });
+
+        assert!(cqt.frames > 0);
+        assert!(!seen.is_empty());
+        assert_eq!(*seen.last().unwrap(), 1.0);
+        assert!(
+            seen.windows(2).all(|pair| pair[1] >= pair[0]),
+            "progress went backwards: {seen:?}"
+        );
+        assert!(
+            seen.iter().all(|fraction| (0.0..=1.0).contains(fraction)),
+            "progress left 0..=1: {seen:?}"
         );
     }
 

@@ -1,6 +1,8 @@
 package id.chromachord.analysis
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -128,7 +130,33 @@ class NamingTest {
 
     @Test
     fun `an out-of-range root is drawn as no chord`() {
-        assertEquals("N.C.", segment(-1, "Maj").displayName)
-        assertEquals("N.C.", segment(12, "Maj").displayName)
+        assertEquals("No chord", segment(-1, "Maj").displayName)
+        assertEquals("No chord", segment(12, "Maj").displayName)
+        assertTrue(segment(-1, "Maj").isNoChord)
+        assertFalse(segment(0, "Maj").isNoChord)
+    }
+
+    @Test
+    fun `the no-chord preview skips silent segments`() {
+        val json = """
+            {
+              "version": 3,
+              "audio": { "durationSec": 8.0, "sampleRate": 22050, "channels": 1 },
+              "segments": [
+                {
+                  "startSec": 0.0, "endSec": 4.0, "root": 127, "type": "Maj",
+                  "bass": null, "rawLabel": "N.C.", "typeSource": "exact"
+                },
+                {
+                  "startSec": 4.0, "endSec": 8.0, "root": 0, "type": "Maj",
+                  "bass": null, "rawLabel": "C:maj", "typeSource": "exact"
+                }
+              ]
+            }
+        """.trimIndent()
+        val report = Report.parse(json)
+        assertTrue(report.segments[0].isNoChord)
+        assertEquals("No chord", report.segments[0].displayName)
+        assertEquals("1 chord · C", report.preview())
     }
 }

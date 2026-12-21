@@ -36,7 +36,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +43,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -57,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -99,6 +100,8 @@ import id.chromachord.analysis.Segment
 import id.chromachord.analysis.deviceTotalRamBytes
 import id.chromachord.audio.AudioDecodeException
 import id.chromachord.audio.AudioTooLongException
+import id.chromachord.audio.ChordNotes
+import id.chromachord.audio.ChordPreviewPlayer
 import id.chromachord.audio.PcmDecoder
 import id.chromachord.audio.PlaybackParams
 import id.chromachord.data.Song
@@ -118,13 +121,15 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
     // context when a Resources handle is available.
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val progressState = remember(scope) { AnalysisProgressState(scope) }
+    val analysisProgress by progressState.progress.collectAsState()
 
     var song by remember { mutableStateOf<Song?>(null) }
     var baseJson by remember { mutableStateOf<String?>(null) }
     var report by remember { mutableStateOf<Report?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var analyzing by remember { mutableStateOf(false) }
-    var elapsed by remember { mutableIntStateOf(0) }
+    var previewIndex by remember { mutableStateOf<Int?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
     var showSheet by remember { mutableStateOf(false) }
     var editingIndex by remember { mutableIntStateOf(-1) }
@@ -177,6 +182,10 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
     var loopAnchor by rememberSaveable { mutableIntStateOf(-1) }
 
     val player = remember { MediaPlayer() }
+    val chordPreview = remember { ChordPreviewPlayer { index -> previewIndex = index } }
+    DisposableEffect(chordPreview) {
+        onDispose { chordPreview.release() }
+    }
     // Owns the rule that the player is never touched while it sits idle. See
     // `PlaybackParams` for the autoplay it prevents.
     val params = remember {
@@ -255,6 +264,8 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
         prepared = false
         playing = false
         positionSec = 0f
+        chordPreview.stop()
+        progressState.reset()
         val loaded = withContext(Dispatchers.IO) { store.get(songId) }
         song = loaded
         if (loaded == null) {
@@ -278,10 +289,24 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
         analyzing = true
         try {
             val pcm = withContext(Dispatchers.IO) {
-                PcmDecoder.decode(context, loaded.uri.toUri(), maxSeconds)
+                PcmDecoder.decode(context, loaded.uri.toUri(), maxSeconds) { fraction ->
+                    progressState.onDecode(fraction)
+                }
             }
+            progressState.setAudioDuration(
+                pcm.count.toDouble() / pcm.channels / pcm.sampleRate,
+            )
+            progressState.onDecode(1f)
             val json = withContext(Dispatchers.IO) {
-                Engine.analyze(context, pcm.samples, pcm.count, pcm.sampleRate, pcm.channels)
+                Engine.analyze(
+                    context,
+                    pcm.samples,
+                    pcm.count,
+                    pcm.sampleRate,
+                    pcm.channels,
+                ) { stage, fraction ->
+                    progressState.onNative(stage, fraction)
+                }
             }
             val parsed = Report.parse(json)
             withContext(Dispatchers.IO) {
@@ -291,6 +316,7 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
             baseJson = json
             report = parsed
             durationSec = parsed.durationSec.toFloat()
+            progressState.finish()
         } catch (tooLong: AudioTooLongException) {
             // Say the limit, not just "too long": the number comes from this
             // device's RAM, so the same file may be fine on another phone.
@@ -330,16 +356,13 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
         } catch (failure: Throwable) {
             error = failure.message ?: resources.getString(R.string.error_analysis_failed)
         } finally {
+            progressState.stop()
             analyzing = false
         }
     }
 
-    LaunchedEffect(analyzing) {
-        elapsed = 0
-        while (analyzing) {
-            delay(1000)
-            elapsed++
-        }
+    LaunchedEffect(playing) {
+        if (playing) chordPreview.stop()
     }
 
     // Re-arrange whenever a control moves. Transpose 0 with everything else at
@@ -734,7 +757,7 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
                             overflow = TextOverflow.Ellipsis,
                         )
                         report?.let {
-                            val count = it.segments.count { segment -> segment.displayName != "N.C." }
+                            val count = it.segments.count { segment -> !segment.isNoChord }
                             Text(
                                 pluralStringResource(
                                     R.plurals.subtitle_chords_duration,
@@ -792,7 +815,7 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
                 .padding(padding),
         ) {
             when {
-                analyzing -> AnalysisProgress(elapsed)
+                analyzing -> AnalysisProgressView(analysisProgress)
 
                 report == null && error != null -> ErrorState(
                     message = error!!,
@@ -818,6 +841,19 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
                                 currentSegment?.let { seekTo(it.startSec) }
                             }
                         },
+                        onPreview = {
+                            if (previewIndex == segmentIndex) {
+                                chordPreview.stop()
+                            } else {
+                                currentSegment?.let { segment ->
+                                    chordPreview.play(
+                                        segmentIndex,
+                                        ChordNotes.forSegment(segment, loaded),
+                                    )
+                                }
+                            }
+                        },
+                        previewing = previewIndex == segmentIndex,
                         onLongPress = if (pickingLoop || currentSegment == null) {
                             null
                         } else {
@@ -826,7 +862,7 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
                     )
                     if (pickingLoop) {
                         LoopPickBanner(
-                            anchorName = anchored?.displayName,
+                            anchorName = anchored?.let { chordLabel(it) },
                             onCancel = toggleLoop,
                         )
                     }
@@ -841,6 +877,19 @@ fun SongScreen(store: SongStore, settings: SettingsState, songId: Long, onBack: 
                         onSeek = seekTo,
                         onPick = pickChord,
                         onEdit = openEditor,
+                        onPreview = { index ->
+                            if (previewIndex == index) {
+                                chordPreview.stop()
+                            } else {
+                                loaded.segments.getOrNull(index)?.let { segment ->
+                                    chordPreview.play(
+                                        index,
+                                        ChordNotes.forSegment(segment, loaded),
+                                    )
+                                }
+                            }
+                        },
+                        previewingIndex = previewIndex,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -923,6 +972,8 @@ private fun CurrentChordCard(
     pulse: () -> Float,
     position: () -> Double,
     onTap: () -> Unit,
+    onPreview: () -> Unit,
+    previewing: Boolean,
     onLongPress: (() -> Unit)?,
 ) {
     val corner = 12.dp
@@ -960,16 +1011,41 @@ private fun CurrentChordCard(
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val segmentLabel = segment?.let { chordLabel(it) }
+                    ?: stringResource(R.string.placeholder_dash)
                 Column(
                     Modifier
                         .weight(1f)
                         .padding(end = 12.dp),
                 ) {
-                    Text(
-                        segment?.displayName ?: stringResource(R.string.placeholder_dash),
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            segmentLabel,
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (segment != null && !segment.isNoChord) {
+                            IconButton(
+                                onClick = onPreview,
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.PlayArrow,
+                                    contentDescription = if (previewing) {
+                                        stringResource(R.string.cd_stop_chord)
+                                    } else {
+                                        stringResource(R.string.cd_play_chord, segmentLabel)
+                                    },
+                                    tint = if (previewing) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(4.dp))
                     Text(
                         if (segment == null) {
@@ -1066,6 +1142,8 @@ private fun ChordList(
     onSeek: (Double) -> Unit,
     onPick: (Int) -> Unit,
     onEdit: (Int) -> Unit,
+    onPreview: (Int) -> Unit,
+    previewingIndex: Int?,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -1075,6 +1153,7 @@ private fun ChordList(
     val seekLabel = stringResource(R.string.cd_seek_chord)
     val pickLabel = stringResource(R.string.cd_pick_chord)
     val editLabel = stringResource(R.string.cd_edit_chord)
+    val stopLabel = stringResource(R.string.cd_stop_chord)
 
     LazyColumn(
         modifier = modifier,
@@ -1084,9 +1163,11 @@ private fun ChordList(
     ) {
         itemsIndexed(report.segments) { index, segment ->
             val isCurrent = index == currentIndex
+            val isPreviewing = index == previewingIndex
             val inLoop = loop != null &&
                 segment.startSec < loop.endSec &&
                 segment.endSec > loop.startSec
+            val label = chordLabel(segment)
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -1124,7 +1205,7 @@ private fun ChordList(
                     )
                     if (segment.typeSource == "manual") ManualMarker()
                     Text(
-                        segment.displayName,
+                        label,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.weight(1f),
@@ -1136,6 +1217,30 @@ private fun ChordList(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (!segment.isNoChord) {
+                        IconButton(
+                            onClick = { onPreview(index) },
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.PlayArrow,
+                                contentDescription = if (isPreviewing) {
+                                    stopLabel
+                                } else {
+                                    stringResource(R.string.cd_play_chord, label)
+                                },
+                                tint = if (isPreviewing) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    } else {
+                        // Keep the duration column aligned on rows without a
+                        // preview button.
+                        Spacer(Modifier.size(36.dp))
+                    }
                 }
                 // The slot is always reserved so a row does not grow and shrink
                 // as the playhead moves through the list.
@@ -1613,7 +1718,7 @@ private fun PauseGlyph(size: Dp = 30.dp) {
 }
 
 @Composable
-private fun AnalysisProgress(elapsed: Int) {
+private fun AnalysisProgressView(progress: AnalysisProgress) {
     Column(
         Modifier
             .fillMaxSize()
@@ -1621,16 +1726,31 @@ private fun AnalysisProgress(elapsed: Int) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator()
-        Spacer(Modifier.height(20.dp))
-        Text(stringResource(R.string.analyzing_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(4.dp))
         Text(
-            stringResource(R.string.analyzing_elapsed, elapsed),
+            stringResource(R.string.analyzing_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(Modifier.height(20.dp))
+        Text(
+            stringResource(R.string.analyzing_percent, progress.percent),
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(16.dp))
+        LinearProgressIndicator(
+            progress = { progress.percent / 100f },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .clip(RoundedCornerShape(5.dp)),
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(progress.stage.labelRes),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
         Text(
             stringResource(R.string.analyzing_body),
             style = MaterialTheme.typography.bodySmall,

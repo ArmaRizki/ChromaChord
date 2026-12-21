@@ -11,7 +11,7 @@
 //! bin, because consecutive songs usually pick the same one.
 
 use ct_cqt::plan::{PlanError, PlanStore};
-use ct_cqt::{estimate, hybrid_cqt, Plan, RationalResampler, SAMPLE_RATE};
+use ct_cqt::{estimate, hybrid_cqt_with_progress, Plan, RationalResampler, SAMPLE_RATE};
 use ct_decode::{decode_with, DictError, Dictionary, RawSegment};
 use ct_model::{ChordModel, ModelError};
 use ct_taxonomy::{ChordType, Shape, TypeSource};
@@ -98,6 +98,26 @@ pub struct ChordSegment {
     pub type_source: TypeSource,
     /// Slash bass pitch class, `None` when it matches the root.
     pub bass: Option<u8>,
+}
+
+/// A coarse pipeline stage reported to a progress listener.
+///
+/// The integer values are part of the JNI contract; keep them in step with
+/// `NativeBridge` on the Android side.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i32)]
+pub enum ProgressStage {
+    /// Downmix and resample, reported by the JNI layer before the engine runs.
+    Reading = 0,
+    /// Silence gate, tuning estimate and plan lookup.
+    Tuning = 1,
+    /// Hybrid CQT.
+    Notes = 2,
+    /// ONNX inference. The graph is one blocking call, so only its start and
+    /// end are reported.
+    Chords = 3,
+    /// Viterbi decode, postprocess and report construction.
+    Finishing = 4,
 }
 
 /// Wall-clock cost of each pipeline stage, in milliseconds.
@@ -402,6 +422,20 @@ impl Engine {
     /// flat signal would only produce a stream of no-chord frames, and the
     /// caller can present "no audio" without waiting for it.
     pub fn analyze_pcm(&mut self, pcm: &[f32], sample_rate: u32) -> Result<Analysis> {
+        self.analyze_pcm_with_progress(pcm, sample_rate, &mut |_, _| {})
+    }
+
+    /// Analyse mono PCM while reporting coarse progress.
+    ///
+    /// The callback receives a stage and a fraction in `0..=1` within that
+    /// stage. Only the CQT stage reports at frame granularity; inference is a
+    /// single ONNX call and therefore only reports its start and end.
+    pub fn analyze_pcm_with_progress(
+        &mut self,
+        pcm: &[f32],
+        sample_rate: u32,
+        progress: &mut dyn FnMut(ProgressStage, f32),
+    ) -> Result<Analysis> {
         if pcm.len() < 2 {
             return Err(EngineError::Input(format!(
                 "need at least two samples, got {}",
@@ -411,6 +445,8 @@ impl Engine {
         if sample_rate == 0 {
             return Err(EngineError::Input("sample rate must be positive".into()));
         }
+
+        progress(ProgressStage::Tuning, 0.0);
 
         let started = Instant::now();
         let mut timings = Timings::default();
@@ -423,6 +459,7 @@ impl Engine {
             RationalResampler::new(sample_rate, SAMPLE_RATE).process(pcm)
         };
         timings.resample_ms = millis(stage);
+        progress(ProgressStage::Tuning, 0.2);
 
         if canonical.len() < 2 {
             return Err(EngineError::Input("audio is too short to analyse".into()));
@@ -431,7 +468,10 @@ impl Engine {
         let duration_seconds = canonical.len() as f64 / SAMPLE_RATE as f64;
 
         if ct_audio_silent(&canonical) {
+            progress(ProgressStage::Tuning, 1.0);
+            progress(ProgressStage::Finishing, 0.0);
             timings.total_ms = millis(started);
+            progress(ProgressStage::Finishing, 1.0);
             return Ok(Analysis {
                 chords: Vec::new(),
                 tuning: 0.0,
@@ -444,30 +484,40 @@ impl Engine {
                 timings,
             });
         }
+        progress(ProgressStage::Tuning, 0.4);
 
         // 2. Tuning, which selects the CQT plan.
         let stage = Instant::now();
         let tuning = estimate(&canonical);
         timings.tuning_ms = millis(stage);
+        progress(ProgressStage::Tuning, 0.8);
 
         // 3. Plan and CQT.
         let stage = Instant::now();
         let plan = self.plan_for(tuning.bin_index)?;
         timings.plan_ms = millis(stage);
+        progress(ProgressStage::Tuning, 1.0);
 
+        progress(ProgressStage::Notes, 0.0);
         let stage = Instant::now();
-        let cqt = hybrid_cqt(&canonical, plan);
+        let cqt = hybrid_cqt_with_progress(&canonical, plan, &mut |fraction| {
+            progress(ProgressStage::Notes, fraction);
+        });
         timings.cqt_ms = millis(stage);
+        progress(ProgressStage::Notes, 1.0);
         if cqt.frames == 0 {
             return Err(EngineError::Input("audio produced no CQT frames".into()));
         }
 
         // 4. Head probabilities.
+        progress(ProgressStage::Chords, 0.0);
         let stage = Instant::now();
         let probabilities = self.model.run(&cqt)?;
         timings.inference_ms = millis(stage);
+        progress(ProgressStage::Chords, 1.0);
 
         // 5. Sequence decoding.
+        progress(ProgressStage::Finishing, 0.0);
         let stage = Instant::now();
         let raw = decode_with(&probabilities, &self.dict, &self.decoder);
         timings.decode_ms = millis(stage);
@@ -478,6 +528,7 @@ impl Engine {
         // ends, and that is the whole chart. Guessing a meter and a tempo from
         // those change times only added a way to be wrong.
         timings.total_ms = millis(started);
+        progress(ProgressStage::Finishing, 1.0);
 
         Ok(Analysis {
             chords,

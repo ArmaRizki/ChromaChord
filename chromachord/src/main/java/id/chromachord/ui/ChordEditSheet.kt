@@ -105,7 +105,7 @@ fun ChordEditSheet(
                 FilterChip(
                     selected = noChord,
                     onClick = { root = NO_CHORD_ROOT },
-                    label = { Text(stringResource(R.string.edit_nc)) },
+                    label = { Text(stringResource(R.string.chord_no_chord)) },
                 )
                 for (pitch in 0..11) {
                     FilterChip(

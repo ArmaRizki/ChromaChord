@@ -5,12 +5,12 @@
 //! decodes audio with `MediaExtractor`/`MediaCodec`, so this crate never links
 //! a file decoder.
 //!
-//! Three calls cross the boundary:
+//! Four calls cross the boundary:
 //!
 //! * `init(assetDir)` — load the model, dictionary and CQT plans once,
-//! * `analyzePcm16(shorts, sampleRate, channels)` — downmix, resample to
-//!   22 050 Hz if needed, run the pipeline, return the schema-v2 report as
-//!   JSON,
+//! * `analyzePcm16(shorts, sampleRate, channels, progress)` — downmix, resample
+//!   to 22 050 Hz if needed, run the pipeline, and return the schema-v3 report
+//!   as JSON; `progress` is called while it runs,
 //! * `arrange(json, transpose, capo, simplify, onBass, diagrams)` — apply the
 //!   display controls to a cached report, in microseconds.
 //!
@@ -19,13 +19,14 @@
 
 use ct_arrange::{arrange, Arrangement};
 use ct_cqt::{RationalResampler, SAMPLE_RATE};
-use ct_engine::{Assets, Engine, Report};
-use jni::objects::{JClass, JShortArray, JString};
+use ct_engine::{Assets, Engine, ProgressStage, Report};
+use jni::objects::{JClass, JObject, JShortArray, JString, JValue};
 use jni::sys::{jboolean, jint, jstring};
 use jni::JNIEnv;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 static ENGINE: OnceLock<Mutex<Engine>> = OnceLock::new();
 
@@ -45,6 +46,33 @@ fn read_string(env: &mut JNIEnv<'_>, value: &JString<'_>) -> Result<String, Stri
     env.get_string(value)
         .map(|text| text.to_string_lossy().into_owned())
         .map_err(|error| format!("cannot read Java string: {error}"))
+}
+
+/// Call the Kotlin progress listener.
+///
+/// A listener exception must not abort the analysis or leave a pending
+/// exception on the JNI thread, so it is cleared and the pipeline continues.
+fn notify_progress(
+    env: &mut JNIEnv<'_>,
+    callback: &JObject<'_>,
+    stage: ProgressStage,
+    fraction: f32,
+) {
+    if callback.is_null() {
+        return;
+    }
+    let result = env.call_method(
+        callback,
+        "onProgress",
+        "(IF)V",
+        &[
+            JValue::Int(stage as i32),
+            JValue::Float(fraction.clamp(0.0, 1.0)),
+        ],
+    );
+    if result.is_err() {
+        let _ = env.exception_clear();
+    }
 }
 
 /// Load the engine from an extracted asset directory.
@@ -93,6 +121,7 @@ pub extern "system" fn Java_id_chromachord_native_NativeBridge_analyzePcm16<'loc
     sample_count: jint,
     sample_rate: jint,
     channels: jint,
+    callback: JObject<'local>,
 ) -> jstring {
     let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<String, String> {
         if sample_rate <= 0 {
@@ -101,6 +130,8 @@ pub extern "system" fn Java_id_chromachord_native_NativeBridge_analyzePcm16<'loc
         if channels <= 0 {
             return Err(format!("invalid channel count {channels}"));
         }
+
+        notify_progress(&mut env, &callback, ProgressStage::Reading, 0.0);
 
         let length = env
             .get_array_length(&samples)
@@ -122,6 +153,7 @@ pub extern "system" fn Java_id_chromachord_native_NativeBridge_analyzePcm16<'loc
             let sum: i32 = frame.iter().map(|s| *s as i32).sum();
             pcm.push(sum as f32 / (channels as f32 * 32768.0));
         }
+        notify_progress(&mut env, &callback, ProgressStage::Reading, 0.5);
 
         if sample_rate as u32 != SAMPLE_RATE {
             pcm = RationalResampler::new(sample_rate as u32, SAMPLE_RATE).process(&pcm);
@@ -129,6 +161,7 @@ pub extern "system" fn Java_id_chromachord_native_NativeBridge_analyzePcm16<'loc
         if pcm.is_empty() {
             return Err("resampling produced no samples".into());
         }
+        notify_progress(&mut env, &callback, ProgressStage::Reading, 1.0);
 
         let engine = ENGINE
             .get()
@@ -137,8 +170,27 @@ pub extern "system" fn Java_id_chromachord_native_NativeBridge_analyzePcm16<'loc
             .lock()
             .map_err(|_| "native engine lock is poisoned".to_string())?;
 
+        // The CQT callback runs once per frame. Crossing JNI that often would
+        // cost more than the report is worth, so only stage changes, 1-point
+        // advances and 100 ms heartbeats are forwarded.
+        let mut last_stage = -1i32;
+        let mut last_fraction = -1.0f32;
+        let mut last_sent = Instant::now() - Duration::from_secs(1);
+        let mut progress = |stage: ProgressStage, fraction: f32| {
+            let code = stage as i32;
+            let force = code != last_stage || fraction <= 0.0 || fraction >= 1.0;
+            let advanced = fraction >= last_fraction + 0.01;
+            let heartbeat = last_sent.elapsed() >= Duration::from_millis(100);
+            if force || advanced || heartbeat {
+                notify_progress(&mut env, &callback, stage, fraction);
+                last_stage = code;
+                last_fraction = fraction;
+                last_sent = Instant::now();
+            }
+        };
+
         let analysis = engine
-            .analyze_pcm(&pcm, SAMPLE_RATE)
+            .analyze_pcm_with_progress(&pcm, SAMPLE_RATE, &mut progress)
             .map_err(|error| error.to_string())?;
         let mut report = analysis.report();
         report.audio.channels = Some(1);

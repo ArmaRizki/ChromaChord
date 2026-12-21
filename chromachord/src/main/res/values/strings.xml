@@ -74,7 +74,7 @@
     <string name="edit_type">Chord type</string>
     <string name="edit_bass">Bass</string>
     <string name="edit_bass_none">No bass</string>
-    <string name="edit_nc">N.C.</string>
+    <string name="chord_no_chord">No chord</string>
     <string name="edit_split">Add chord at playhead</string>
     <string name="edit_split_hint">The chord is split at the current playhead position; if it is too close to an edge, the split is placed at the midpoint.</string>
     <string name="edit_merge">Merge into previous chord</string>
@@ -90,6 +90,8 @@
     <string name="cd_seek_chord">Jump to the start of this chord</string>
     <string name="cd_pick_chord">Pick this chord for the loop</string>
     <string name="cd_add_chord">Add chord</string>
+    <string name="cd_play_chord">Play %1$s</string>
+    <string name="cd_stop_chord">Stop chord preview</string>
     <string name="error_playback">Could not play audio: %1$s</string>
     <string name="error_playback_start">Playback could not start.</string>
     <string name="pitch_unsupported">Audio pitch cannot be changed on this device. Chord names still follow transpose.</string>
@@ -105,7 +107,12 @@
 
     <!-- Analysis -->
     <string name="analyzing_title">Analyzing audio…</string>
-    <string name="analyzing_elapsed">%1$d s</string>
+    <string name="analyzing_percent">%1$d%%</string>
+    <string name="analyzing_stage_reading">Reading audio</string>
+    <string name="analyzing_stage_tuning">Preparing audio</string>
+    <string name="analyzing_stage_notes">Listening for notes</string>
+    <string name="analyzing_stage_chords">Recognizing chords</string>
+    <string name="analyzing_stage_finishing">Building the chart</string>
     <string name="analyzing_body">The model runs on this device. A five-minute song can take about a minute on a phone.</string>
     <string name="error_title">Could not analyze</string>
     <string name="error_song_missing">Song not found.</string>

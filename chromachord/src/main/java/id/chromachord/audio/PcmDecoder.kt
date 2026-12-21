@@ -63,7 +63,12 @@ object PcmDecoder {
      * the container's duration can be missing, zero, or wrong — and it is the
      * sample count that decides how much memory the engine will need.
      */
-    fun decode(context: Context, uri: Uri, maxSeconds: Int): Pcm {
+    fun decode(
+        context: Context,
+        uri: Uri,
+        maxSeconds: Int,
+        onProgress: ((Float) -> Unit)? = null,
+    ): Pcm {
         val extractor = MediaExtractor()
         try {
             val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
@@ -112,6 +117,7 @@ object PcmDecoder {
                 var inputDone = false
                 var outputDone = false
                 var floatOutput = false
+                var lastReported = -1f
 
                 while (!outputDone) {
                     if (!inputDone) {
@@ -172,6 +178,15 @@ object PcmDecoder {
                                 }
                             }
                             codec.releaseOutputBuffer(outputIndex, false)
+                            if (durationUs > 0 && onProgress != null) {
+                                val fraction = (info.presentationTimeUs.toDouble() / durationUs)
+                                    .coerceIn(0.0, 1.0)
+                                    .toFloat()
+                                if (fraction >= lastReported + 0.01f || fraction >= 1f) {
+                                    lastReported = fraction
+                                    onProgress(fraction)
+                                }
+                            }
                             if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
                                 outputDone = true
                             }

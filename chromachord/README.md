@@ -3,7 +3,9 @@
 Chord charts from audio, fully on-device. Pick a song through the system file
 picker, wait for analysis, then follow the chords on the player screen: a large
 chord card with a guitar diagram, a chord list with start times and durations,
-transpose and capo, per-range loop, and playback speed controls. A chromatic
+transpose and capo, per-range loop, and playback speed controls. Analysis shows
+a real percentage and stage, and the play button on a chord (or on the chord
+card) strums a short synthesized preview at the current capo. A chromatic
 microphone tuner lives on its own screen from the library top bar; its A4
 reference pitch is chosen in Settings.
 
@@ -322,6 +324,28 @@ Rust chord engine or its model, and adds no Gradle dependencies.
   `AudioRecord` read and the worker releases the microphone; nothing is written
   to disk, the database, or the network.
 
+## Analysis progress and chord preview
+
+The analysis screen shows a determinate percentage and a stage label instead of
+a spinner and an elapsed counter. `AnalysisProgressState` maps the engine's
+real stage fractions onto one monotonic 0-100 bar: decoding 0-8%, preparing
+audio 8-11%, listening for notes 11-22%, recognizing chords 22-96%, and
+building the chart 96-99%. The ONNX call is a single blocking step, so only
+its stage uses a time-based estimate that eases toward the end while real
+completion still comes from the engine. 100% appears only after the report is
+parsed and saved. The Rust pipeline reports progress through `ct-cqt`'s
+per-frame callback, `ct-engine`'s `ProgressStage`, and the throttled JNI
+`AnalysisProgressCallback`.
+
+No-chord segments read "No chord" in the UI while the report keeps the
+`"N.C."` type and root `127`. The play button on the chord card and on each
+chord list row strums a short preview synthesized in the app with
+Karplus-Strong plucked strings (`audio/ChordNotes.kt`, `ChordSynth.kt`,
+`ChordPreviewPlayer.kt`). It uses the current diagram and capo, falls back to
+taxonomy intervals when there is no diagram, and cancels the previous preview
+on a new tap. Tapping a row still seeks, no-chord segments have no preview
+button, and starting song playback stops the preview.
+
 ## Playback and transpose
 
 `MediaPlayer.setPlaybackParams` must not be called while the player is
@@ -436,7 +460,9 @@ truth; a translation is a new `values-xx/strings.xml`, not a code change.
 Strings that embed a value use positional arguments (`%1$s`, `%1$d`,
 `%2$.0f`) so a translator can move the value anywhere in the sentence without
 touching the call site. Chord names, timestamps, and the `—` placeholder are
-data, not UI text, so they stay in code.
+data, not UI text, so they stay in code; the `No chord` label is the one
+exception because it is localized in `strings.xml` and chosen by
+`ui/ChordLabel.kt`.
 
 Counted nouns use `<plurals>` (`subtitle_chords_duration`,
 `transpose_semitones`, `settings_cache_summary`). Intentionally untranslated:
@@ -450,9 +476,12 @@ Counted nouns use `<plurals>` (`subtitle_chords_duration`,
 .\gradlew.bat :chromachord:testDebugUnitTest
 ```
 
-103 tests, no device: JSON contract against the Rust fixture
+114 tests, no device: JSON contract against the Rust fixture
 (`../chordcore/fixtures/song-300s.json`), report edits (replace, split, merge,
-and display-pitch to analysis-pitch conversion), naming of 36 chord types,
+and display-pitch to analysis-pitch conversion), naming of 36 chord types and
+the `No chord` preview filtering, analysis progress stage mapping and
+monotonic percentage, chord preview note selection and Karplus-Strong PCM
+(output, determinism, fade-out) and no-chord preview skipping,
 time and speed formatting (including custom speed), duration limits, loop-range
 arithmetic (range from two chords, wrapping, entry point), the rule for when
 pitch and speed may be sent to the player (`PlaybackParams`), and the tuner

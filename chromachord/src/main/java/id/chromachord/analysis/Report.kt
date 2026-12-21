@@ -6,6 +6,9 @@ import org.json.JSONObject
 /** Pitch-class names, sharps only, matching the app's chord labels. */
 val ROOT_NAMES = arrayOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
+/** What the chart calls a segment with no chord. */
+const val NO_CHORD_NAME = "No chord"
+
 /**
  * How far before a segment boundary a position still counts as that segment,
  * in seconds. Seeks are quantised to whole milliseconds, so a boundary off the
@@ -23,10 +26,13 @@ data class Segment(
     val rawLabel: String,
     val typeSource: String,
 ) {
-    /** What the chart shows, e.g. `C`, `Am`, `F#m7`, `C/E`, `N.C.`. */
+    /** True when the analysis found no pitched chord here. */
+    val isNoChord: Boolean get() = root !in 0..11
+
+    /** What the chart shows, e.g. `C`, `Am`, `F#m7`, `C/E`, `No chord`. */
     val displayName: String
         get() {
-            if (root !in 0..11) return "N.C."
+            if (isNoChord) return NO_CHORD_NAME
             val base = ROOT_NAMES[root] + typeSuffix(type)
             return if (bass != null && bass != root) "$base/${ROOT_NAMES[bass]}" else base
         }
@@ -114,12 +120,12 @@ data class Report(
     /** A one-line summary for the library row. */
     fun preview(): String {
         val chords = segments
+            .filter { !it.isNoChord }
             .map { it.displayName }
-            .filter { it != "N.C." }
             .distinct()
             .take(4)
             .joinToString(" · ")
-        val count = segments.count { it.displayName != "N.C." }
+        val count = segments.count { !it.isNoChord }
         val noun = if (count == 1) "chord" else "chords"
         return listOf("$count $noun", chords).filter { it.isNotBlank() }.joinToString(" · ")
     }

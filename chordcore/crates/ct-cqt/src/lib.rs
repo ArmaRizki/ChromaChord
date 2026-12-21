@@ -17,7 +17,7 @@ pub mod resample;
 pub mod tuning;
 pub mod window;
 
-pub use cqt::{hybrid_cqt, Cqt};
+pub use cqt::{hybrid_cqt, hybrid_cqt_with_progress, Cqt};
 pub use plan::{Plan, PlanStore};
 pub use rational::RationalResampler;
 pub use tuning::{estimate, Tuning};
