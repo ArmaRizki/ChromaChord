@@ -16,20 +16,20 @@
   <meta property="og:description" content="Chord detection from audio, fully on-device. No upload, no account, no internet permission.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#027ea6">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="navbar">
     <nav class="container" aria-label="Main navigation">
       <a href="#" class="logo" aria-label="ChromaChord home">
-        <img src="assets/logo.svg" alt="" width="32" height="32">
-        <span>ChromaChord</span>
+        <img src="assets/logo.png" alt="ChromaChord" width="744" height="336">
       </a>
       <ul class="nav-links">
-        <li><a href="https://github.com/ArmaRizki/ChromaChord/releases/latest" target="_blank" rel="noopener" data-i18n="nav_download">Downloads</a></li>
+        <li><a href="#features" data-i18n="nav_features">Features</a></li>
+        <li><a href="#demo" data-i18n="nav_demo">Demo</a></li>
         <li><a href="#community" data-i18n="nav_community">Community</a></li>
-        <li><a href="#contact" data-i18n="nav_contact">Contact</a></li>
         <li><a href="https://github.com/ArmaRizki/ChromaChord" target="_blank" rel="noopener">GitHub</a></li>
       </ul>
       <div class="nav-actions">
@@ -66,9 +66,9 @@
     </nav>
     <div class="mobile-menu" id="mobileMenu">
       <ul class="mobile-nav-links">
-        <li><a href="https://github.com/ArmaRizki/ChromaChord/releases/latest" target="_blank" rel="noopener" data-i18n="nav_download">Downloads</a></li>
+        <li><a href="#features" data-i18n="nav_features">Features</a></li>
+        <li><a href="#demo" data-i18n="nav_demo">Demo</a></li>
         <li><a href="#community" data-i18n="nav_community">Community</a></li>
-        <li><a href="#contact" data-i18n="nav_contact">Contact</a></li>
         <li><a href="https://github.com/ArmaRizki/ChromaChord" target="_blank" rel="noopener">GitHub</a></li>
       </ul>
       <a href="https://github.com/ArmaRizki/ChromaChord/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-block" data-i18n="download">Download</a>
@@ -79,17 +79,14 @@
     <section class="hero section">
       <div class="container text-center">
         <h1><span data-i18n="hero_h1_1">Turn any song into chords.</span><br><span class="accent" data-i18n="hero_h1_2">On-device, private, offline.</span></h1>
-        <p class="subtitle" data-i18n="hero_subtitle">Open source chord detection for Android. No upload, no account, no internet permission.</p>
+        <p class="subtitle" data-i18n="hero_subtitle">Open source chord detection for Android. Pick a song, get chords, and play along.</p>
         <div class="hero-ctas">
           <a href="https://github.com/ArmaRizki/ChromaChord/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-lg" data-i18n="download">Download</a>
           <a href="https://github.com/ArmaRizki/ChromaChord" target="_blank" rel="noopener" class="btn btn-secondary btn-lg">GitHub</a>
         </div>
         <div class="hero-visual">
-          <div class="desktop-mockup">
-            <img src="assets/hero-desktop.png" alt="ChromaChord chord player with a chord card, guitar diagrams and chord list" width="1800" height="1125">
-          </div>
           <div class="mobile-mockup">
-            <img src="assets/hero-mobile.png" alt="ChromaChord on Android" width="500" height="1080">
+            <img src="assets/hero-mobile.png" alt="ChromaChord chord player on Android" width="500" height="1080">
           </div>
         </div>
       </div>
@@ -134,24 +131,24 @@
           </div>
           <div class="card feature-card">
             <div class="feature-icon">
-              <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-            </div>
-            <h3 data-i18n="f2_title">Private by Design</h3>
-            <p data-i18n="f2_text">ChromaChord has no INTERNET permission. Your audio never leaves your device.</p>
-          </div>
-          <div class="card feature-card">
-            <div class="feature-icon">
-              <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"/><path d="M8.5 8.5a10 10 0 0 1 11.5 2"/><path d="M5 12.5a15 15 0 0 1 4-3"/><path d="M2 8.8a20 20 0 0 1 5-3"/><path d="M10.7 15.7a4 4 0 0 1 5.6 0"/><circle cx="12" cy="19" r="1"/></svg>
-            </div>
-            <h3 data-i18n="f3_title">No Internet Required</h3>
-            <p data-i18n="f3_text">Analysis, playback, and the tuner all work completely offline.</p>
-          </div>
-          <div class="card feature-card">
-            <div class="feature-icon">
               <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h8l-1 8 11-13h-8z"/></svg>
             </div>
-            <h3 data-i18n="f4_title">Practice Tools</h3>
-            <p data-i18n="f4_text">Transpose, capo, chord simplification, loop any range, slow down playback, preview chords, and tune with the built-in chromatic tuner.</p>
+            <h3 data-i18n="f2_title">Practice Tools</h3>
+            <p data-i18n="f2_text">Transpose, capo, simplify chords, loop any range, and slow down playback without changing pitch.</p>
+          </div>
+          <div class="card feature-card">
+            <div class="feature-icon">
+              <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/><path d="M8 22h8"/></svg>
+            </div>
+            <h3 data-i18n="f3_title">Chromatic Tuner</h3>
+            <p data-i18n="f3_text">Tune with the built-in microphone tuner: nearest note, frequency, cents, and a configurable A4 reference.</p>
+          </div>
+          <div class="card feature-card">
+            <div class="feature-icon">
+              <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h3 data-i18n="f4_title">Private by Design</h3>
+            <p data-i18n="f4_text">Songs are decoded in memory on your device. Nothing is uploaded, and the release APK has no INTERNET permission.</p>
           </div>
         </div>
       </div>
@@ -167,7 +164,7 @@
           <div class="step-card">
             <div class="step-visual card flex-center">
               <div class="install-animation animate-drag">
-                <div class="install-app"><img src="assets/logo.svg" alt="ChromaChord"></div>
+                <div class="install-app"><img src="assets/icon.png" alt=""></div>
                 <div class="install-folder">
                   <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
                 </div>
@@ -180,7 +177,7 @@
               </div>
             </div>
             <h3 data-i18n="step1_title">Install &amp; Open</h3>
-            <p data-i18n="step1_text">Download the APK on your Android phone. No account, no login, no servers.</p>
+            <p data-i18n="step1_text">Download the APK on your Android phone and open it.</p>
           </div>
           <div class="step-card">
             <div class="step-visual card flex-center">
@@ -204,7 +201,7 @@
               </div>
             </div>
             <h3 data-i18n="step3_title">Follow &amp; Play</h3>
-            <p data-i18n="step3_text">Watch the active chord and diagram update as the song plays. Tap any chord to jump there, loop a range, or strum a quick preview.</p>
+            <p data-i18n="step3_text">Watch the active chord and diagram update as the song plays. Tap any chord to jump there or loop a range.</p>
           </div>
         </div>
       </div>
@@ -219,14 +216,6 @@
             <div class="tech-wordmarks"><span>Rust</span><span>lv-chordia</span><span>ONNX Runtime</span></div>
             <span class="partner-type" data-i18n="partners_type">On-device engine</span>
           </div>
-          <a href="https://github.com/ArmaRizki/ChromaChord" target="_blank" rel="noopener" class="card partner-card sponsor-cta">
-            <h3 data-i18n="partners_cta_title">Open Source</h3>
-            <div class="icon-circle">
-              <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
-            </div>
-            <p data-i18n="partners_cta_text">Inspect the code, report an issue, or follow development on GitHub.</p>
-            <span class="read-more" data-i18n="partners_cta_link">Explore on GitHub →</span>
-          </a>
         </div>
       </div>
     </section>
@@ -235,9 +224,9 @@
       <div class="container">
         <div class="section-header text-center">
           <h2 class="section-title" data-i18n="community_title">Community</h2>
-          <p class="section-subtitle" data-i18n="community_subtitle">Get in touch with the developer and follow the project.</p>
+          <p class="section-subtitle" data-i18n="community_subtitle">Follow development, report issues, and read the docs on GitHub.</p>
         </div>
-        <div class="grid grid-2 community-grid">
+        <div class="community-grid">
           <div class="card community-card">
             <h3 data-i18n="community_card1">Project</h3>
             <ul class="social-links">
@@ -247,71 +236,18 @@
               <li><a href="https://github.com/ArmaRizki/ChromaChord#readme" target="_blank" rel="noopener" class="card social-item"><span data-i18n="social_readme">Documentation</span> <span class="accent" aria-hidden="true">↗</span></a></li>
             </ul>
           </div>
-          <div class="card community-card">
-            <h3 data-i18n="community_card2">Get Help</h3>
-            <p data-i18n="community_help_text">Quick links to get the most out of ChromaChord.</p>
-            <ul class="lang-links">
-              <li><a href="#features" data-i18n="link_features">Features</a></li>
-              <li><a href="#how-it-works" data-i18n="link_how">How It Works</a></li>
-              <li><a href="#faq" data-i18n="link_faq">FAQ</a></li>
-              <li><a href="https://github.com/ArmaRizki/ChromaChord/releases" target="_blank" rel="noopener" data-i18n="link_releases">Release Notes</a></li>
-              <li><a href="https://github.com/ArmaRizki/ChromaChord/issues/new" target="_blank" rel="noopener" data-i18n="link_report_bug">Report a Bug</a></li>
-              <li><a href="https://github.com/ArmaRizki/ChromaChord/blob/main/chromachord/store/privacy-policy.md" target="_blank" rel="noopener" data-i18n="link_privacy">Privacy Policy</a></li>
-            </ul>
-          </div>
         </div>
       </div>
     </section>
 
-    <section class="hood section" id="hood">
-      <div class="container">
-        <div class="section-header text-center">
-          <h2 class="section-title" data-i18n="hood_title">Under the Hood</h2>
-          <p class="section-subtitle" data-i18n="hood_subtitle">Open source, auditable, and built with proven on-device tools.</p>
-        </div>
-        <div class="grid grid-3">
-          <a href="https://github.com/ArmaRizki/ChromaChord/blob/main/chordcore/README.md" target="_blank" rel="noopener" class="card hood-card">
-            <div class="hood-meta"><span class="hood-badge">Rust</span><span class="hood-source">chordcore</span></div>
-            <h3 data-i18n="hood1_title">Deterministic chord engine: CQT, Viterbi decoding, and runtime guitar voicings.</h3>
-            <span class="read-more" data-i18n="read_source">View source →</span>
-          </a>
-          <a href="https://github.com/openmirlab/lv-chordia" target="_blank" rel="noopener" class="card hood-card">
-            <div class="hood-meta"><span class="hood-badge">MIT</span><span class="hood-source">lv-chordia</span></div>
-            <h3 data-i18n="hood2_title">Chord recognition model from the open lv-chordia release, running on ONNX Runtime.</h3>
-            <span class="read-more" data-i18n="read_model">View model →</span>
-          </a>
-          <a href="https://github.com/ArmaRizki/ChromaChord/blob/main/chromachord/store/privacy-policy.md" target="_blank" rel="noopener" class="card hood-card">
-            <div class="hood-meta"><span class="hood-badge">Offline</span><span class="hood-source" data-i18n="hood3_source">Privacy</span></div>
-            <h3 data-i18n="hood3_title">No INTERNET permission, no analytics, no accounts. Audio is processed in memory.</h3>
-            <span class="read-more" data-i18n="read_policy">Read policy →</span>
-          </a>
-          <a href="https://github.com/ArmaRizki/ChromaChord/blob/main/README.md#tests" target="_blank" rel="noopener" class="card hood-card">
-            <div class="hood-meta"><span class="hood-badge">QA</span><span class="hood-source" data-i18n="hood4_source">Tests</span></div>
-            <h3 data-i18n="hood4_title">114 Kotlin tests and 156 Rust tests cover analysis, editing, playback, and the tuner.</h3>
-            <span class="read-more" data-i18n="read_tests">View tests →</span>
-          </a>
-          <a href="https://github.com/ArmaRizki/ChromaChord/tree/main/chromachord/src/main/java/id/chromachord/ui" target="_blank" rel="noopener" class="card hood-card">
-            <div class="hood-meta"><span class="hood-badge">Compose</span><span class="hood-source" data-i18n="hood5_source">Interface</span></div>
-            <h3 data-i18n="hood5_title">Material 3 UI with chord cards, stage-based progress, and a synthesized chord preview.</h3>
-            <span class="read-more" data-i18n="read_ui">View app →</span>
-          </a>
-          <a href="https://github.com/ArmaRizki/ChromaChord/releases" target="_blank" rel="noopener" class="card hood-card">
-            <div class="hood-meta"><span class="hood-badge">v1.3.0</span><span class="hood-source" data-i18n="hood6_source">Releases</span></div>
-            <h3 data-i18n="hood6_title">Signed arm64 APK, Play Store bundle, and R8 mapping are published with every release.</h3>
-            <span class="read-more" data-i18n="read_releases">View releases →</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section id="faq" class="video-faq section">
+    <section id="demo" class="video-faq section">
       <div class="container">
         <div class="video-container">
           <div class="live-demo">
             <div class="live-demo-copy">
               <span class="badge" data-i18n="demo_badge">Live chord preview</span>
               <h3 data-i18n="demo_title">Hear the chord before you play it.</h3>
-              <p data-i18n="demo_text">Tap a chord to strum a short preview. The same feature lives on the chord card and every chord row in the app.</p>
+              <p data-i18n="demo_text">Tap a chord to strum a short preview, just like the play button on the chord card and every chord row in the app.</p>
               <div class="demo-chords" role="group" aria-label="Chord preview">
                 <button type="button" class="demo-chord-btn" data-chord="C"><span class="dc-name">C</span><span class="dc-sub">C E G</span></button>
                 <button type="button" class="demo-chord-btn" data-chord="G"><span class="dc-name">G</span><span class="dc-sub">G B D</span></button>
@@ -338,7 +274,7 @@
           </div>
         </div>
 
-        <div class="faq-container">
+        <div class="faq-container" id="faq">
           <h2 class="section-title text-center" data-i18n="faq_title">Frequently Asked Questions</h2>
           <div class="faq-list">
             <div class="card faq-item">
@@ -346,53 +282,18 @@
               <p data-i18n="a1">Yes. ChromaChord is free and open source. There are no ads, no subscriptions, and no tracking.</p>
             </div>
             <div class="card faq-item">
-              <h3 class="faq-question" data-i18n="q2">Does it work over the internet?</h3>
-              <p data-i18n="a2">No. ChromaChord is completely offline. The release APK does not even request the INTERNET permission.</p>
+              <h3 class="faq-question" data-i18n="q2">Is my audio uploaded anywhere?</h3>
+              <p data-i18n="a2">Never. Songs are decoded and analyzed in memory on your device, and the release APK does not request the INTERNET permission. Only the chord chart is saved.</p>
             </div>
             <div class="card faq-item">
-              <h3 class="faq-question" data-i18n="q3">Is my audio uploaded anywhere?</h3>
-              <p data-i18n="a3">Never. Songs are decoded and analyzed in memory on your device. Only the chord chart is saved; your audio file stays where it is.</p>
+              <h3 class="faq-question" data-i18n="q3">Which devices are supported?</h3>
+              <p data-i18n="a3">Android 11 and newer on arm64-v8a phones. The app is built with Kotlin, Jetpack Compose, and a Rust engine.</p>
             </div>
             <div class="card faq-item">
-              <h3 class="faq-question" data-i18n="q4">Where do my songs go?</h3>
-              <p data-i18n="a4">ChromaChord never moves or copies your audio. You pick a file where it already lives, and the app saves only the chord chart in its local library.</p>
-            </div>
-            <div class="card faq-item">
-              <h3 class="faq-question" data-i18n="q5">Which platforms are supported?</h3>
-              <p data-i18n="a5">Android 11 and newer on arm64-v8a phones. The app is built with Kotlin, Jetpack Compose, and a Rust engine, without proprietary services.</p>
-            </div>
-            <div class="card faq-item">
-              <h3 class="faq-question" data-i18n="q6">Do I need to create an account?</h3>
-              <p data-i18n="a6">No. There is no account or login. Download the APK, pick a song, and start playing.</p>
+              <h3 class="faq-question" data-i18n="q4">Do I need an account?</h3>
+              <p data-i18n="a4">No. There is no account or login. Download the APK, pick a song, and start playing.</p>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="contact" class="contact section">
-      <div class="container text-center">
-        <div class="section-header">
-          <h2 class="section-title" data-i18n="contact_title">Contact Us</h2>
-          <p class="section-subtitle" data-i18n="contact_subtitle">Get in touch with the developer or the community.</p>
-        </div>
-        <div class="grid grid-2">
-          <a href="https://github.com/ArmaRizki/ChromaChord/issues" target="_blank" rel="noopener" class="card contact-card">
-            <div class="feature-icon">
-              <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6Z"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>
-            </div>
-            <h3 data-i18n="contact1_title">Report a Bug</h3>
-            <p data-i18n="contact1_text">Found an issue? Please report it on the GitHub Issues page so it can be tracked and fixed.</p>
-            <span class="read-more" data-i18n="contact1_link">Open GitHub Issues →</span>
-          </a>
-          <a href="https://github.com/ArmaRizki/ChromaChord" target="_blank" rel="noopener" class="card contact-card">
-            <div class="feature-icon">
-              <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/></svg>
-            </div>
-            <h3 data-i18n="contact2_title">Browse the Source</h3>
-            <p data-i18n="contact2_text">Read the Rust engine, Android app, and design notes in the public repository.</p>
-            <span class="read-more" data-i18n="contact2_link">Open GitHub Repository →</span>
-          </a>
         </div>
       </div>
     </section>
@@ -403,10 +304,9 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a href="#" class="logo" aria-label="ChromaChord home">
-            <img src="assets/logo.svg" alt="" width="32" height="32">
-            <span>ChromaChord</span>
+            <img src="assets/logo.png" alt="ChromaChord" width="744" height="336">
           </a>
-          <p data-i18n="footer_desc">Turn audio into chords without internet. Open source, on-device, and free.</p>
+          <p data-i18n="footer_desc">Turn any song into chords on your Android phone.</p>
         </div>
         <div class="footer-links">
           <div class="footer-col">
@@ -418,11 +318,9 @@
             </ul>
           </div>
           <div class="footer-col">
-            <h4 data-i18n="footer_col_community">Community</h4>
+            <h4 data-i18n="footer_col_support">Support</h4>
             <ul>
               <li><a href="https://github.com/ArmaRizki/ChromaChord/issues" target="_blank" rel="noopener" data-i18n="social_issues">Issue Tracker</a></li>
-              <li><a href="https://github.com/ArmaRizki/ChromaChord/issues/new" target="_blank" rel="noopener" data-i18n="link_report_bug">Report a Bug</a></li>
-              <li><a href="https://github.com/ArmaRizki/ChromaChord/issues/new" target="_blank" rel="noopener" data-i18n="footer_feature">Feature Request</a></li>
               <li><a href="https://github.com/ArmaRizki/ChromaChord#readme" target="_blank" rel="noopener" data-i18n="social_readme">Documentation</a></li>
             </ul>
           </div>
@@ -437,7 +335,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <div class="copyright" data-i18n="footer_copy">© 2026 ChromaChord. Built with Rust, Kotlin, and Jetpack Compose.</div>
+        <div class="copyright" data-i18n="footer_copy">© 2026 ChromaChord.</div>
         <div class="attribution"><span data-i18n="footer_attr_prefix">Design inspired by</span> <a href="https://localsend.org/" target="_blank" rel="noopener">LocalSend</a>.</div>
       </div>
     </div>
